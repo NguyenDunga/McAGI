@@ -1,0 +1,104 @@
+# 02 — State & Config
+
+All mutable state lives in `state.ts` / `config.ts` and is declared exactly once.
+No other module creates state. State is **runtime-only** (plain TS objects); a
+server restart clears it — deliberate: combat AI state that resets on restart is
+correct, and it removes every persistence bug class.
+
+## Data model
+
+```ts
+// state.ts
+export interface MobState {
+  uid: number;                    // process-wide id; phase = uid % 4
+  entity: ServerEntity;           // cached ref (never re-lookup in hot paths)
+  squad: number;                  // squad id, -1 = unaffiliated
+  role: Role | null;              // assigned at strat commit ('shield'|'range'|'demo'|'flank'|'utility'|null)
+  techCd: Map<string, number>;    // per-tech cooldown remaining (ticks), keys = tech names
+  busy: boolean;                  // mid-tech lock (e.g. creeper in flight) — choreography skips it
+  lastSeenTarget: boolean;        // has LOS to squad target (refreshed by brain LOS poll)
+}
+
+export type StratState = 'scoring' | 'executing' | 'regroup';
+
+export interface SquadState {
+  id: number;
+  leader: Uuid;
+  members: Uuid[];
+  target: Uuid | null;            // the player; null when squad dissolved
+  state: StratState;
+  strat: string | null;           // registry key of committed strat
+  step: number;                   // current step index
+  stepTimer: number;              // ticks in current step (timeout → break)
+  rescoreCd: number;
+  scoreLast: number;              // style score of committed strat (debug/telemetry)
+  bonus: TerrainBonus;            // cached terrain scan (below)
+}
+
+export interface TerrainBonus {   // recomputed on squad creation + strat commit only
+  lavaNear: boolean;              // lava within 6 of target
+  ledgeNear: boolean;             // height drop ≥3 within 6
+  coverInLane: boolean;           // solid block between target and a ranged member
+  openSky: boolean;               // no ceiling within 8 above target
+  enclosed: boolean;              // cave-like (ceiling ≤6 everywhere nearby)
+  crowd: number;                  // players within 8 of target
+}
+
+export const mobs   = new Map<Uuid, MobState>();
+export const squads = new Map<number, SquadState>();
+export const players = new Map<Uuid, PlayerState>();   // pos history → velocity for prediction
+```
+
+## Invariants (brain.ts enforces; tests assert)
+
+1. `squad.members ⊆ mobs.keys()` — dead/left mobs are removed immediately, and
+   removal triggers the commit loop's break check (04-*.md).
+2. Every squad has exactly one leader; leader death → leadership passes to
+   lowest-uid surviving member (or squad dissolves).
+3. A mob belongs to ≤1 squad; unaffiliated mobs have `squad = -1`.
+4. `strat != null` ⇒ `state == 'executing'`; a committed strat's `required`
+   members all alive, else the step runner reports break.
+
+## Config (`config.ts`)
+
+```ts
+export interface Config {
+  enabled: boolean;
+  tier: 1|2|3|4|5;
+  squadCap: number;             // default 6 — hard max coordinated mobs per squad
+  cohesionRadius: number;       // default 20.0 — blocks
+  reactionTicks: number;        // L1 latency floor (tier preset; 12 → 1 across tiers)
+  cooldownMult: number;         // tech cooldown multiplier (1.6 → 0.4)
+  rescoreInterval: number;      // ticks (20; tier 5 = 10)
+  rescanInterval: number;       // ticks between global squad re-detection (40)
+  maxNudgeSpeed: number;        // velocity-tech speed cap, blocks/tick (0.15)
+  strats: Record<string, boolean>;  // per-strat kill switches (see 05-*.md keys)
+}
+
+export const TIER_PRESETS: Record<1|2|3|4|5, Partial<Config>> = {
+  1: { squadCap: 3,  reactionTicks: 12, cooldownMult: 1.6 },  // "spicy"
+  2: { squadCap: 4,  reactionTicks: 8,  cooldownMult: 1.3 },
+  3: { squadCap: 6,  reactionTicks: 5,  cooldownMult: 1.0 },  // default
+  4: { squadCap: 8,  reactionTicks: 3,  cooldownMult: 0.7, /* charged creepers on */ },
+  5: { squadCap: 12, reactionTicks: 1,  cooldownMult: 0.4, rescoreInterval: 10 },
+};
+```
+
+Tier presets set knobs only — there are no fairness knobs to preset (no caps,
+no mercy rules exist by design).
+
+## Commands (`/mcagi`, the only config UX)
+
+| Command | Does |
+|---|---|
+| `/mcagi tier <1-5>` | apply tier preset (merged over current config) |
+| `/mcagi config <key> <value>` | set any knob (typed, validated) |
+| `/mcagi strat <key> <on|off>` | toggle a strat kill switch |
+| `/mcagi dump` | pretty-print config + live squad states to chat/log |
+| `/mcagi reload` | re-read nothing (state is TS) — restart-safe no-op, kept for parity |
+
+## Telemetry (`state.ts`, M5 hook)
+
+Every strat commit appends `{ strat, score, outcome: 'kill'|'broken'|'timeout',
+durationTicks }` to an in-memory log; `/mcagi dump` prints aggregates. M5 uses
+this to decay base weights of strats that produce boring deaths.

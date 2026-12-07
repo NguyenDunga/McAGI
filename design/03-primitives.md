@@ -1,0 +1,119 @@
+# 03 — Primitives (L1–L5)
+
+The five levers all "AI" is built from. Each is a typed TS module in
+`primitives/`, a thin wrapper over KubeJS/Java APIs. Strat and mob modules never
+touch entity internals directly — only through these.
+
+| # | Module | Gives us |
+|---|--------|----------|
+| L1 | `aggro.ts` | force any mob to target any entity — native pathing & swings |
+| L2 | `arrow.ts` | solver-aimed arrows at predicted positions |
+| L3 | `rotation.ts` | aim/facing control |
+| L4 | `motion.ts` | natural velocity movement + fling solver |
+| L5 | `fuse.ts` | remote detonation + charged blasts |
+
+---
+
+## L1 — Forced targeting (`aggro.ts` → `forceTarget(mob, target)`)
+
+```ts
+export function forceTarget(mob: MobState, target: ServerEntity): void {
+  (mob.entity as Monster).setTarget(target);   // via ProbeJS typings / Java interop
+}
+```
+
+- Works cross-species: a zombie will chase a creeper; a skeleton can be pointed
+  at anything — this is what makes teammate-launch and skeleton-strikes-creeper
+  strats physically possible.
+- **Reaction-latency gate:** strats call `forceTarget` through a wrapper that
+  skips the call unless `squad.reactionGate` elapsed (config `reactionTicks`,
+  tier 1 = sluggish notices, tier 5 = instant).
+- No side effects on vanilla hurt memory (no hurt flash, no knockback, no
+  thorns interaction — the old `damage 0` hack's problems don't exist here).
+- Vanilla overrides: if the mob re-targets on its own (player punched it), we
+  simply re-inject on the next L1 pass — the plan wins within reaction latency.
+
+## L2 — Ballistic arrows (`arrow.ts`)
+
+```ts
+export function shootAt(mob: MobState, target: PlayerState, opts: { spreadDeg?: number }): void {
+  const flight = solveBallistics(mob.pos, target.predictedPos(target.vel), arrowConstants);
+  const arrow = spawnArrow(mob.entity.level, mob.pos.offset(0, 1.4, 0));
+  arrow.setOwner(mob.entity);            // owner = skeleton: arrows behave vanilla
+  arrow.shootFromRotation / setDeltaMovement(flight.v);   // exact trajectory
+}
+```
+
+**Prediction:** player velocity sampled per tick (`players` map position delta).
+Flight time solved iteratively (2 passes suffice):
+
+```
+P(t) = pos + v·t + ½·g·t²      // solve t s.t. |P(t) − arrowRange(t)| minimized
+```
+
+**Solver:** pure function `solveBallistics(from, to, constants) → { v: Vec3, ticks: n }`,
+**unit-tested in vitest** against flight telemetry logged in M0 (fire 100 test
+arrows, record per-tick positions, fit drag/gravity constants once — the only
+version-dependent number in the whole system). Fallback closed form for flat
+ground: `v_h ≈ sqrt(dist·k)`, `v_y` compensating drop — refined by one
+simulation pass at runtime is unnecessary if the table fits.
+
+**Choreography contract:** call `rotation.lookAt(target)` ≥1 tick before
+`shootAt` so the draw animation sells the aim; `playsound` skeleton-shoot cue
+stays vanilla (free tell). Cooldown gate: 1 arrow per `40·cooldownMult` ticks.
+
+## L3 — Rotation (`rotation.ts` → `lookAt(mob, point)`)
+
+- Wraps `entity.lookAt` / `setYRot/setXRot` (yaw = `-atan2(dx,dz)`, pitch from
+  `dy/horizontal`).
+- **Delta batching:** only write when rotation delta > 2° (client-sync field;
+  avoid per-tick spam). Human-error spread ±1.5° at tiers 1–2, exact at 4–5.
+
+## L4 — Motion (`motion.ts`)
+
+```ts
+export function setMotion(mob: MobState, v: Vec3): void   // clamped to maxNudgeSpeed unless busy-tech
+export function strafeOrbit(mob, center, radius, omega)   // v = ω × (p − c), tangential
+export function fling(mob, targetPos, fuseTicks): Vec3    // solver below
+```
+
+**Fling solver** (launched creepers — `launch`/`airburst` strats): given start
+C, desired blast center B, fuse F ticks, entity physics (gravity/drag from
+typings-verified constants):
+
+```
+v_h = |B−C| / F / dragAvg          // horizontal to arrive at F
+v_y = (h_target + ½·g·F²) / F      // arc compensation
+clamp |v| ≤ 1.2 b/t                // howitzer shove, not glitch
+```
+
+Unit-tested like L2. Mobs in flight get `busy = true` until landing/explode so
+choreography doesn't fight physics.
+
+**Speed caps:** cosmetic movement (strafe, body-block slide, wrap orbit) clamped
+to `config.maxNudgeSpeed` (0.15 b/t) — smooth, physical, never teleporty.
+
+## L5 — Fuse (`fuse.ts`)
+
+```ts
+export function prime(creeper: MobState, ticks: number): void  // fuse field write (name from typings)
+export function charge(creeper: MobState): void                // setCharged(true); tier ≥4 gate
+```
+
+- Priming is the trigger event for L4 fling solves (fuse starts at prime time;
+  solver uses remaining fuse).
+- Charged only at tier ≥ 4 (preset flag) — blast radius scales, spectacle scales.
+- `mobGriefing` respected automatically (we assume defaults; griefing-off
+  servers simply lose line-clear/trapdoor value — strats rescore around it via
+  `coverInLane`/`lavaNear` bonuses reading actual breakability).
+
+---
+
+## Shared contract
+
+- All primitives are **pure of strategy**: they move/aim/detonate, they never
+  decide *why*. Decisions live in `strat/` and `brain.ts`.
+- All cooldowns flow through `MobState.techCd` keyed by tech name — no primitive
+  contains its own cooldown logic.
+- Every primitive logs a one-line trace when `config.dump` verbose mode is on
+  (M5 telemetry + debugging).
