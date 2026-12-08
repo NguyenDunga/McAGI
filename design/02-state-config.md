@@ -12,6 +12,7 @@ correct, and it removes every persistence bug class.
 export interface MobState {
   uid: number;                    // process-wide id; phase = uid % 4
   entity: ServerEntity;           // cached ref (never re-lookup in hot paths)
+  variant: string;                // entity-type variant key ('adult' | 'baby' | …); set at join, never mutated
   squad: number;                  // squad id, -1 = unaffiliated
   role: Role | null;              // assigned at strat commit ('shield'|'range'|'demo'|'flank'|'utility'|null)
   techCd: Map<string, number>;    // per-tech cooldown remaining (ticks), keys = tech names
@@ -72,6 +73,7 @@ export interface Config {
   rescoreInterval: number;      // ticks (20; tier 5 = 10)
   rescanInterval: number;       // ticks between global squad re-detection (40)
   maxNudgeSpeed: number;        // velocity-tech speed cap, blocks/tick (0.15)
+  predictWindow: number;        // continuous tracking ticks required for triple volley (40)
   strats: Record<string, boolean>;  // per-strat kill switches (see 05-*.md keys)
 }
 

@@ -16,6 +16,19 @@ rendering — a player watching should see ordinary mobs doing impossible things
 The one sanctioned cheat (enderman `setBlock` building) is wrapped in strict
 plausibility rules so it reads as "smart builder", not god-mode.
 
+**Vanilla signatures are features, not friction.** Raw mob behaviors stay raw: a
+primed creeper freezes and hisses — it never moves during or after the fuse; a watched
+spider stays still; a skeleton draws before loosing. These quirks are both tells
+and choreography anchors: strats position and defend around them, and a
+stationary fuse is an *anchor* — squad members keep attacking so the player
+stands next to the ticking creeper. Two corollaries: a **creeper never executes
+movement tech** — it is inert ammunition, 100% vanilla-stationary from prime to
+explode, and flinging one is *another mob's job* (ally strike + motion-at-
+impact); and **every mob can jump on demand**, so squads parkour over terrain
+instead of pathing around it, while creeper blasts double as vertical boosts
+for allies. The spectacle comes from the squad play, not from making mobs do
+things vanilla mobs never do.
+
 **The loop makes variety.** The same squad re-scores and re-picks a strat after
 every failure (terrain, deaths, player counters), so no two engagements play
 alike. Boring deaths are filtered out statistically: strats whose average

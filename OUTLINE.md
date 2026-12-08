@@ -24,12 +24,12 @@ vanilla-looking, and every player death should be a **spectacle** — never a bo
 |---|---|
 | Squad brain | Mobs within cohesion radius form squads that commit to one strat, break → regroup → rescore until dead. |
 | Forced targeting | Squads hard-target any entity via `setTarget` — mobs attack anything, including teammates (for launches). |
-| Ballistic archers | Skeletons fire solver-aimed arrows at predicted positions — exact trickshot angles, crossfire volleys. |
+| Ballistic archers | Skeletons fire solver-aimed volleys — double (high + low at one predicted point) always, triple (adds post-dodge arrow) on long prediction windows; crossfire volleys. |
 | Shield zombies | Zombies body-block shot lines, intercept arrows, funnel the player into kill lanes. |
-| Artillery creepers | Creepers are squad ammunition: remotely primed, flung mid-air (airburst), charged, or detonated to erase cover. |
+| Artillery creepers | Creepers are inert ammo: frozen and stationary from prime → explode (fully vanilla); *allies* fling them (airburst), charge them, or detonate them to erase cover. Squads keep attacking while the fuse burns. |
 | Wrapper spiders | Spiders use vanilla gaze-freeze to lurk, climb, and orbit the player in surround geometry. |
 | Boxer/builder endermen | Solo: cage the player in real mineable blocks. In squads: build approach routes while the front bait-aggros. |
-| Strat catalog | 12 composition-keyed strats (solo → `full_squad` composite finale), registry-driven. |
+| Strat catalog | 32 composition-keyed strats (solo → three 5-mob set plays → `full_squad` composite finale), registry-driven. Baby zombie variant gets its own strats. |
 | Terrain-aware scoring | Strats scored by style points + live terrain (lava, ledges, cover, open sky) — best available play wins. |
 | Difficulty tiers | Tiers 1–5 = presets of knobs (squad cap, reaction latency, cooldowns, strat flags). |
 | Config | `/mcagi` command tree only — tier, squad cap, cohesion radius, per-strat kill switches. |
@@ -64,6 +64,12 @@ Full history: git. Each line = the settled answer; rationale lives in the docs a
 - **No stat mutation** — brain exploits existing stats/armor, never modifies (R1/R3).
 - **No post-spawn effects** — spider stealth etc. is positioning only (R3).
 - **Levers** — `setTarget` · `Arrow.shoot` · `lookAt` · `setDeltaMovement` · creeper fuse/`setCharged` (R5/R7).
+- **Vanilla signatures preserved** — primed creepers freeze mid-fuse (stationary + hiss), spiders stay gaze-frozen, skeletons draw before release; strats choreograph around these quirks, never fight them. A stationary fuse is an anchor: squad members keep pressuring the player so they stand next to it (00/03/05/06).
+- **Creepers are inert ammunition** — a creeper never executes movement tech; it is 100% vanilla-stationary from prime → explode. Flinging a creeper is *another mob's job* (ally strike/launch + motion-at-impact, reads as vanilla knockback). All mobs gain **jump-on-demand** (parkour over terrain), and creeper blasts double as vertical **boosts** for allies via vanilla blast knockback (03/05/06).
+- **Squad ghosting** — squad-affiliated mobs no longer push each other's hitboxes; angle/path math treats allies as collision-free (interop disable if typings allow, else drift-cancel each tick) (03).
+- **Skeleton volleys are general capability** — not a strat feature: every skeleton double-volleys (high + low to one predicted point, two-axis dodge); triple-volley (post-dodge arrow) gated on prediction confidence, `predictWindow` knob (02/03/06).
+- **Catalog v1.1 = 32 strats** — includes three explicit 5-mob set plays: `anvil_storm`, `full_web`, plus the `full_squad` composite (05).
+- **Baby zombie variant** — baby zombies (same entity, `IsBaby` flag) get their own behavior profile inside `zombie.ts`: raider role (speed harassment, small-hitbox screen), solo `baby_zombie` strat, and the vanilla spider-jockey interaction. The pack **never spawns or converts** — variants activate only where baby zombies occur naturally (R2/R3) (02/05/06).
 - **No fairness layer** — burst caps & telegraph systems rejected; vanilla cues suffice (R2/R3).
 - **Strat loop** — commit → execute → break → regroup → rescore; squad only shrinks; no recruiting (R6).
 - **Scoring** — designer latitude; north star = amazing deaths; telemetry tunes weights (R6).

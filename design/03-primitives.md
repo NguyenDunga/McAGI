@@ -62,6 +62,26 @@ simulation pass at runtime is unnecessary if the table fits.
 `shootAt` so the draw animation sells the aim; `playsound` skeleton-shoot cue
 stays vanilla (free tell). Cooldown gate: 1 arrow per `40·cooldownMult` ticks.
 
+**Multi-arrow volleys (general skeleton capability — every strat gets it free):**
+
+```ts
+export function volley(mob: MobState, target: PlayerState, pattern: 'double'|'triple'): void
+```
+
+- **Double** — two solved trajectories to the *same* predicted point: the
+  steepest viable arc (**high**) and the flattest (**low**). Both spawn in one
+  brain pass, arriving within ~2t: the player must dodge on two axes at once,
+  and no single reaction covers both.
+- **Triple** — gated on prediction confidence: the continuous tracking window
+  (LOS + velocity history in the `players` map) ≥ `predictWindow` ticks
+  (config, 02-*.md). The third arrow targets the *post-dodge* point — where
+  the player lands after reacting to the double — completing the pincer.
+  Confidence short → degrade to double, never fire blind.
+- Cooldown gates **per volley**, not per arrow (1 volley per
+  `40·cooldownMult` ticks). Sync bonus (04-*.md) counts volley members.
+- Choreography contract applies per volley (lookAt ≥1t before; draw sound is
+  the tell).
+
 ## L3 — Rotation (`rotation.ts` → `lookAt(mob, point)`)
 
 - Wraps `entity.lookAt` / `setYRot/setXRot` (yaw = `-atan2(dx,dz)`, pitch from
@@ -74,12 +94,21 @@ stays vanilla (free tell). Cooldown gate: 1 arrow per `40·cooldownMult` ticks.
 ```ts
 export function setMotion(mob: MobState, v: Vec3): void   // clamped to maxNudgeSpeed unless busy-tech
 export function strafeOrbit(mob, center, radius, omega)   // v = ω × (p − c), tangential
-export function fling(mob, targetPos, fuseTicks): Vec3    // solver below
+export function jump(mob: MobState, power?: number): void // vertical impulse, on demand
+export function flingCreeper(creeper: MobState, targetPos: Vec3, fuseTicks: number): Vec3 // launcher-side; solver below
 ```
 
-**Fling solver** (launched creepers — `launch`/`airburst` strats): given start
-C, desired blast center B, fuse F ticks, entity physics (gravity/drag from
-typings-verified constants):
+**Jump on demand:** every mob can jump — a vertical-impulse primitive for
+parkour (vault 1-block obstacles, stair-hop, scramble scree, chase a climbing
+player). Squad choreography uses it instead of pathing around terrain, so
+chases and orbit re-acquisition read as athletic, not stuck. Cheap: one
+velocity write.
+
+**Fling solver** (launcher-side choreography — `launch`/`airburst` strats): the
+*striking mob* hits the primed creeper and motion-at-impact launches it, so the
+launch reads as vanilla knockback, not telekinesis. Given start C, desired blast
+center B, fuse F ticks, entity physics (gravity/drag from typings-verified
+constants):
 
 ```
 v_h = |B−C| / F / dragAvg          // horizontal to arrive at F
@@ -87,11 +116,14 @@ v_y = (h_target + ½·g·F²) / F      // arc compensation
 clamp |v| ≤ 1.2 b/t                // howitzer shove, not glitch
 ```
 
-Unit-tested like L2. Mobs in flight get `busy = true` until landing/explode so
-choreography doesn't fight physics.
+Unit-tested like L2. A creeper in flight gets `busy = true` until
+landing/explode so choreography doesn't fight physics.
 
 **Speed caps:** cosmetic movement (strafe, body-block slide, wrap orbit) clamped
 to `config.maxNudgeSpeed` (0.15 b/t) — smooth, physical, never teleporty.
+
+**Creeper exemption:** L4 never *walks* a creeper; only `flingCreeper`
+(motion-at-impact from a striking mob's choreography) may ever move one.
 
 ## L5 — Fuse (`fuse.ts`)
 
@@ -100,8 +132,20 @@ export function prime(creeper: MobState, ticks: number): void  // fuse field wri
 export function charge(creeper: MobState): void                // setCharged(true); tier ≥4 gate
 ```
 
-- Priming is the trigger event for L4 fling solves (fuse starts at prime time;
-  solver uses remaining fuse).
+- Priming is the trigger event for launcher-side fling solves (fuse starts at
+  prime time; solver uses remaining fuse).
+- **Inert ammunition is law:** a creeper never executes movement tech — it is
+  100% vanilla-stationary before, during, and after the fuse (hiss + flash
+  freeze kept in full). Any motion on a creeper is applied by *another mob's*
+  action: a strike or arrow hit plus motion-at-impact (L4 `flingCreeper`),
+  reading as vanilla knockback launch. The freeze doubles as a strat anchor:
+  with no squad pressure the player walks away from a stationary fuse, so
+  launch/trapdoor strats pair the primed creeper with L1 attackers holding the
+  player beside it.
+- **Blast boost:** explosion knockback on mobs is vanilla, so a creeper blast
+  is also a vertical *boost pad* for allies — squad steps may time a mob's jump
+  into a friendly blast for height repositioning (e.g. reach a ledge, leap
+  down onto the player). No charged-creeper requirement; any detonation works.
 - Charged only at tier ≥ 4 (preset flag) — blast radius scales, spectacle scales.
 - `mobGriefing` respected automatically (we assume defaults; griefing-off
   servers simply lose line-clear/trapdoor value — strats rescore around it via
@@ -115,5 +159,13 @@ export function charge(creeper: MobState): void                // setCharged(tru
   decide *why*. Decisions live in `strat/` and `brain.ts`.
 - All cooldowns flow through `MobState.techCd` keyed by tech name — no primitive
   contains its own cooldown logic.
+- **Squad ghosting (no teammate push):** once a mob is squad-affiliated it no
+  longer pushes or is pushed by teammates' hitboxes — solver and angle math
+  always treats ally hitboxes as nonexistent (orbit slots, lane blocks, and
+  crossfire angles are computed collision-free). Enforcement: disable the
+  collision interaction via interop if ProbeJS typings expose it (M0 VERIFY
+  #6); otherwise the brain drift-cancels — each tick it subtracts teammate-
+  push position deltas from the mob's intended velocity, so squads hold
+  formation geometry exactly. Unaffiliated mobs collide normally (vanilla).
 - Every primitive logs a one-line trace when `config.dump` verbose mode is on
   (M5 telemetry + debugging).

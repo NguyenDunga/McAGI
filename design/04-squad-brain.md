@@ -51,8 +51,9 @@ eye-line block checks (raycast to target's eye position); all-false → dissolve
 ## Role assignment
 
 Strat `required` is an ordered role list, e.g. `['shield','range','demo']`.
-Members claim by type preference (zombie→shield, skeleton→range, creeper→demo,
-spider→flank, enderman→utility), nearest-first among candidates. Missing an
+Members claim by type preference (zombie→shield, baby zombie→flank *raider*
+profile, skeleton→range, creeper→demo, spider→flank, enderman→utility),
+nearest-first among candidates. Missing an
 *optional* slot → that step is skipped (graceful degrade); missing a *required*
 member before commit → strat is not a candidate at all.
 

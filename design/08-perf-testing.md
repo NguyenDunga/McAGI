@@ -34,6 +34,8 @@ shows per-squad state/strat/score/step live.
   dissolve-on-no-LOS (state machine is pure logic over mock state).
 - Scoring — bonus math, tie-breaks, whiff penalties.
 - Plausibility rules (07) — whitelist filtering, reach chains, build order.
+- Ghosting drift-cancel (03) — teammate-push deltas removed from intended
+  velocity; formation geometry holds under simulated push noise.
 
 ## VERIFY list (M0, in-game)
 
@@ -48,6 +50,12 @@ are the *behavioral* proofs:
 4. Arrow telemetry: 100 logged test flights → fit L2 solver constants.
 5. Enderman pickable whitelist confirmed against current game code; hardcoded in
    `config.ts`.
+6. Teammate collision: find a KubeJS/interop way to stop squad members pushing
+   each other (or measure drift for the drift-cancel fallback, 03-*.md);
+   confirm `jump` (velocity write) on a vanilla zombie reads as parkour.
+7. Baby zombie: read `IsBaby` from typings at join; `startRiding` interop for
+   the spider-jockey mount (06-*.md `ride`) — verify + confirm the jockey
+   renders/behaves vanilla.
 
 ## Milestones
 
@@ -57,11 +65,21 @@ are the *behavioral* proofs:
 - **M1 — Brain core**: `state.ts` + config + `/mcagi` commands; tick stagger;
   squad detection/ids/cap; commit loop with one dummy strat; vitest loop tests.
 - **M2 — Soft-command strats**: `zombie`, `skeleton`, `zombie_skeleton` (L1/L2/L3/L4
-  wired); ballistic solver fit; **perf gate test** → companion-mod decision.
+  wired; skeleton double/triple volleys fit); ballistic solver fit; **perf
+  gate test** → companion-mod decision.
 - **M3 — Artillery strats**: L5 primitives; `creeper`, `zombie_creeper`
-  (launch/trapdoor), `skeleton_creeper` (airburst/line-clear); terrain bonuses.
+  (launch/trapdoor), `skeleton_creeper` (airburst/line-clear),
+  `skeleton_skeleton_creeper` (double boost bomb), `skeleton_zombie_creeper`
+  (air bomb); terrain bonuses.
 - **M4 — Utility strats**: enderman semi-cheat (07-*.md); `enderman_solo`,
-  `spider` wrapper, `enderman_squad`, `full_squad`.
+  `spider` wrapper, `enderman_squad`, `full_squad`; spider/anvil family
+  (`spider_spider`, `spider_skeleton`, `spider_creeper`, `zombie_zombie`,
+  `creeper_creeper`, `zombie_skeleton_spider`, `zombie_skeleton_creeper`,
+  `spider_zombie`); baby zombie variants (`baby_zombie`, `baby_zombie_spider`
+  jockey, `baby_zombie_skeleton`, `baby_zombie_zombie`, `baby_zombie_creeper`);
+  volley archer strats (`skeleton_skeleton`, `enderman_skeleton`);
+  enderman set strats (`enderman_creeper`, `enderman_zombie`);
+  the 5-mob set plays (`anvil_storm`, `full_web`) alongside `full_squad`.
 - **M5 — Polish**: telemetry weight-tuning (kill boring deaths statistically);
   tier-5 stress (12-mob squads); README + config docs; release as modpack instance.
 
