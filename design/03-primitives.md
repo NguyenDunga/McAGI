@@ -147,6 +147,12 @@ export function charge(creeper: MobState): void                // setCharged(tru
   into a friendly blast for height repositioning (e.g. reach a ledge, leap
   down onto the player). No charged-creeper requirement; any detonation works.
 - Charged only at tier ≥ 4 (preset flag) — blast radius scales, spectacle scales.
+- **API resolution (18 §2):** fuse control rides the vanilla swell API —
+  `prime` = `setSwellDir(1)`, `defuse` = `setSwellDir(0)` (new: abortable fuse,
+  a legitimate feint under 15 §8), detonation = vanilla fuse expiry (default
+  30t), awareness = `ExplosionKubeEvent`. Custom fuse lengths and `charge` are
+  bounded-reflection upgrades (18 §1) with named fallbacks: choreography-
+  staggered strikes and blast-boost spectacle.
 - `mobGriefing` respected automatically (we assume defaults; griefing-off
   servers simply lose line-clear/trapdoor value — strats rescore around it via
   `coverInLane`/`lavaNear` bonuses reading actual breakability).
@@ -162,10 +168,10 @@ export function charge(creeper: MobState): void                // setCharged(tru
 - **Squad ghosting (no teammate push):** once a mob is squad-affiliated it no
   longer pushes or is pushed by teammates' hitboxes — solver and angle math
   always treats ally hitboxes as nonexistent (orbit slots, lane blocks, and
-  crossfire angles are computed collision-free). Enforcement: disable the
-  collision interaction via interop if ProbeJS typings expose it (M0 VERIFY
-  #6); otherwise the brain drift-cancels — each tick it subtracts teammate-
-  push position deltas from the mob's intended velocity, so squads hold
-  formation geometry exactly. Unaffiliated mobs collide normally (vanilla).
+  crossfire angles are computed collision-free). Enforcement: **drift-cancel is primary** — each tick the brain subtracts
+  teammate-push position deltas from the mob's intended velocity, so squads
+  hold formation geometry exactly. (No native collision-disable exists in MC
+  1.21.1 — verified in `18-gap-resolutions.md`; the interop-disable branch is
+  deleted.) Unaffiliated mobs collide normally (vanilla).
 - Every primitive logs a one-line trace when `config.dump` verbose mode is on
   (M5 telemetry + debugging).

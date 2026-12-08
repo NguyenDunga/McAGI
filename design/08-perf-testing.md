@@ -17,7 +17,7 @@ re-look-up entities by id in hot paths, cache refs at join (01-*.md).
 - No chunk-heavy loops, no `forceload`-equivalents, no per-tick entity iteration
   outside the single `state.mobs` pass.
 - **Perf gate (after M2):** 20-mob arena combat; if KubeJS script overhead
-  exceeds ~10% of tick budget, open the companion-mod hatch (tiny Fabric mod for
+  exceeds ~10% of tick budget, open the companion-mod hatch (tiny NeoForge mod for
   hot loops only — OUTLINE decision: perf hatch).
 
 ## Test arena (`dev-instance`)
@@ -42,7 +42,7 @@ shows per-squad state/strat/score/step live.
 Most "field name" risks are answered by the ProbeJS typings dump itself; these
 are the *behavioral* proofs:
 
-1. KubeJS release exists for the target MC on Fabric (pin latest; note gaps).
+1. Pinned stack boots: NeoForge · MC 1.21.1 · KubeJS 2101.7.x · ProbeJS 8.0.3 (17 §7 decision; note any API gaps).
 2. `setTarget` via interop forces cross-species chase (zombie → creeper) — the
    foundational L1 proof.
 3. Creeper fuse write + `setCharged` behave as typed (prime → explode; charge →
@@ -59,7 +59,7 @@ are the *behavioral* proofs:
 
 ## Milestones
 
-- **M0 — Environment & levers proof**: dev instance (Fabric+KubeJS+ProbeJS);
+- **M0 — Environment & levers proof**: dev instance (NeoForge+KubeJS+ProbeJS);
   typings dumped; TS project scaffolds against them; throwaway script proves
   VERIFY #2–#4; telemetry harness live.
 - **M1 — Brain core**: `state.ts` + config + `/mcagi` commands; tick stagger;
@@ -80,6 +80,9 @@ are the *behavioral* proofs:
   volley archer strats (`skeleton_skeleton`, `enderman_skeleton`);
   enderman set strats (`enderman_creeper`, `enderman_zombie`);
   the 5-mob set plays (`anvil_storm`, `full_web`) alongside `full_squad`.
+- **M4.5 — Siege & triples (v1.2):** StructureProbe + ReachClass solver (15);
+  chain-breach/funnel steps; enderman pickup/reclamation (VERIFY #13);
+  the 8 v1.2 keys (16); plunging-fire solver rule (VERIFY #15).
 - **M5 — Polish**: telemetry weight-tuning (kill boring deaths statistically);
   tier-5 stress (12-mob squads); README + config docs; release as modpack instance.
 

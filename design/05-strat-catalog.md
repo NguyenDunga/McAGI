@@ -1,5 +1,12 @@
 # 05 — Strat Catalog v1
 
+> **v1.2 note:** 8 siege/triple keys (`zombie_zombie_zombie`,
+> `skeleton_skeleton_skeleton`, `spider_spider_spider`, `creeper_creeper_creeper`,
+> `skeleton_creeper_creeper`, `spider_creeper_creeper`, `zombie_creeper_creeper`,
+> `enderman_spider`) and step upgrades to six strats below are owned by
+> `16-strat-expansion.md` using `15-terrain-warfare.md` mechanics. Catalog total:
+> **40**. This doc keeps owning the v1.1 entries.
+
 Registry entry shape (`strat/_types.ts`):
 
 ```ts

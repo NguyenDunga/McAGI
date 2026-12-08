@@ -1,4 +1,4 @@
-# 01 — Architecture (Fabric + KubeJS + ProbeJS)
+# 01 — Architecture (NeoForge + KubeJS + ProbeJS)
 
 ## Repository layout
 
@@ -35,7 +35,7 @@ McAGI/
 │   └── startup_scripts/          # reserved (no registrations needed in v1)
 ├── typings/                      # ProbeJS dump output; git-ignored, note "dumped against" version
 ├── tests/                        # vitest: solvers, scoring, commit loop, strats (pure logic)
-└── dev-instance/                 # test modpack: Fabric + KubeJS + ProbeJS (git-ignored)
+└── dev-instance/                 # test modpack: NeoForge + KubeJS + ProbeJS (git-ignored)
 ```
 
 ## Dependency rules
@@ -80,12 +80,12 @@ JS↔Java boundary is the main perf cost; batch everything).
 
 v1 is 100% KubeJS scripts — `setTarget`, creeper fields, `Arrow` construction are
 all reachable via ProbeJS typings / `Java.loadClass` interop. A tiny companion
-Fabric mod is only opened if M2 perf testing shows JS-interop overhead exceeding
+companion NeoForge mod is only opened if M2 perf testing shows JS-interop overhead exceeding
 budget (OUTLINE decision: perf hatch).
 
 ## Dev workflow
 
-1. `dev-instance/` = modpack with Fabric + KubeJS + ProbeJS for target MC.
+1. `dev-instance/` = modpack with NeoForge + KubeJS 2101.7.x + ProbeJS 8.0.3 for MC 1.21.1 (pinned pair — 17-library-audit §7).
 2. Re-run `/probejs` dump after any KubeJS/game version change; commit a
    `typings/DUMPED-AGAINST.md` note.
 3. `npx tsgo --noEmit` (or tsgo watch) for typecheck; `vitest` for logic tests.

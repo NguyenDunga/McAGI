@@ -36,7 +36,7 @@ outcome is "vanilla chase" get their weights decayed by telemetry (M5).
 
 ## Stack (what each piece buys us)
 
-- **Fabric** — the platform; server-side only, players need no mod.
+- **NeoForge** — the platform; server-side only, players need no mod. (Settled over Fabric after the library audit: Fabric KubeJS died above MC 1.20.1 — `design/17` §1/§7.)
 - **KubeJS** — scripting runtime with full entity/level/block API + Java interop.
 - **ProbeJS** — dumps complete TypeScript typings of the running game/KubeJS API;
   every field name and method is typed ground truth (no wiki archaeology, no NBT

@@ -76,6 +76,17 @@ Goal: not a cage — **shaping an approach corridor** toward the player.
 4. Route terminates in a skeleton L2 lane or creeper prime zone (funnel
    continuation).
 
+## Block pickup (extension — owned by 15 §4)
+
+Placement is half of block manipulation. Endermen may also **take** blocks —
+the vanilla carry behavior, under mirrored rules: whitelist ∩ 4-block reach,
+≤1 pickup per 4t with the vanilla pickup sound, one block held at a time,
+tracked in this doc's teardown ledger. Deterrence is absolute: observed → the
+enderman drops the held block and suspends. Stolen blocks feed **reclamation**
+(stripping a player structure to rebuild it as the squad's tomb/seal).
+Obsidian/iron/chest-tier blocks are untouchable — that boundary is the fairness
+the design keeps. Full rules: `15-terrain-warfare.md` §4.
+
 ## Failure modes handled
 
 - Player mines through mid-build → plan detects placed-block count drop →
