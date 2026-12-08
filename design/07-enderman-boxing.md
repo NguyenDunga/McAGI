@@ -1,11 +1,23 @@
 # 07 — Enderman: Boxing & Builder-Route (semi-cheat spec)
 
 R5-22: `setblock`/clear allowed, but every placement must be **vanilla-plausible**:
-only blocks on the vanilla enderman pickable list, only within plausible reach
-of the enderman, and visually consistent with an enderman having placed them.
+only blocks on the vanilla enderman pickable whitelist (the
+`minecraft:enderman_holdable` **block tag** — read at runtime, see below), only
+within plausible reach of the enderman, and visually consistent with an enderman
+having placed them.
 
-## Vanilla pickable list (the whitelist — ⚠ VERIFY against 26.3 wiki)
+## The whitelist = `minecraft:enderman_holdable` tag (corrected 2026-12-08)
 
+**Ground truth is the block tag, not a hardcoded list.** Read it at runtime:
+`level.getTagOrEmpty('minecraft:enderman_holdable')` (probe `v05` logs the
+contents at boot). Never freeze the list into `config.ts` — tags move with
+datapacks/vanilla updates.
+
+Caveat **MC-155758**: endermen never pick up **non-collidable** blocks even
+when tagged — when sampling whitelist blocks for placement tests, filter to
+tagged ∩ collidable.
+
+Reference snapshot (2026-12 wiki — **the tag wins on any conflict**):
 Typical enderman-grabbable set (they pick from these when angry/idle):
 `grass_block, dirt, coarse_dirt, podzol, mycelium, netherrack, warp_wart_block,
 crimson_fungus(netherrack-like), sand, red_sand, gravel, terracotta (all
@@ -61,6 +73,19 @@ plan suspends and enderman repositions via vanilla teleport).
 steal held block (vanilla), look at enderman (vanilla), water. The strat's win
 condition is *time*: boxing costs the player 5–15s of mining while the rest of
 any squad repositions (that's the spectacle).
+
+## Group rules (19 — multiplayer)
+
+The player is often not alone. Two rules govern boxing against a group:
+
+- **Box the focus only under coverage.** Boxing buys *time* — valid spectacle
+  only while the squad holds the rest of the group. `boxCoverageGap` (19)
+  scores this: a squad that cannot pin the group rescores toward lane/funnel
+  strats instead of boxing into a rotation.
+- **Split-box pattern.** New build: wall off the seam between the focus and
+  their nearest ally — divide the group into duels the squad fights in its
+  preferred order. Same plausibility rules (whitelist ∩ reach, rate limits,
+  gaze deterrence); the seam wall is just another wall plan.
 
 ## Squad strat: `enderman_squad` — Builder route
 

@@ -34,3 +34,18 @@ interface PlayerBonus {
 
 Cached on `SquadState.playerBonus` beside `TerrainBonus`; recomputed only at
 tag events and rescore — never mid-step.
+
+## GroupBonus (19 — multiplayer)
+
+```ts
+interface GroupBonus {
+  pincer: boolean;         // multi-pin finisher geometry available (group ≥ 2)
+  crossfireValue: boolean; // ≥2 range members && group ≥ 2
+  splitValue: boolean;     // map pins ≥2 && strat has flank/shield steps
+  boxCoverageGap: boolean; // box/fuse finisher, group ≥ 2, group not covered (−2)
+}
+```
+
+Cached on `SquadState` beside `PlayerBonus`; derived from the group's live
+tags + the engagement map — recomputed on clustering, rescore, and tag events,
+never mid-step.

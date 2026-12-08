@@ -6,6 +6,8 @@ setters — no behavior lives here.
 ## Config interface
 
 `enabled`, `tier` (1–5), `squadCap` (default 6), `cohesionRadius` (default 20),
+`groupRadius` (default 20 — engagement clustering, 19), `splitMinSquad`
+(default 4 — smallest squad that spreads pins, 19),
 `reactionTicks` (L1 latency floor: 12 → 1 across tiers), `cooldownMult`
 (1.6 → 0.4), `rescoreInterval` (20; tier 5 = 10), `rescanInterval` (40),
 `maxNudgeSpeed` (0.15 b/t), `predictWindow` (40t tracking for triple volley),

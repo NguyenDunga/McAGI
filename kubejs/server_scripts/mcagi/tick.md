@@ -19,5 +19,7 @@ phase `tick % 4` runs that tick.
 ## Budgets (from 08-perf-testing.md)
 
 ≤0.1ms L1 pass @ 40 mobs · ≤0.3ms brain pass per phase @ 10 squads ·
-squad rescan (every 40t) selector-only ≤0.2ms. No chunk-heavy loops, no
+squad rescan (every 40t) selector-only ≤0.2ms. Group clustering + map deal
+ride the rescan: ≤0.15ms @ P=10 (19); assignee LOS polls (20t per pin)
+≤0.05ms per squad. No chunk-heavy loops, no
 per-tick entity iteration outside the single `state.mobs` pass.

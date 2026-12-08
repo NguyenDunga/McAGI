@@ -28,6 +28,7 @@ mock state, so tests run without a Minecraft instance. Full spec:
 | `movement.md` | Orbit/slot/range convergence, parkour feasibility, guards, stuck-break FSM (09) |
 | `adaptation.md` | Tag decay, reactive re-score rate limit, quirk dispatch, peek (10) |
 | `reachability.md` | ReachClass solver ordering, sealed detection, no-cheat law (15 §3) |
+| `engagement.md` | Group clustering, engagement-map deal/release, GroupBonus math, refocus transitions (19) |
 
 ## Rules
 

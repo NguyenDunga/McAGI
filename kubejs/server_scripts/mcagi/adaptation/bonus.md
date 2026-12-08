@@ -27,3 +27,12 @@ volley, cover for the reload.
 - Reads tag state via `tags.ts` helpers and existing terrain probes
   (`coverInLane`, `openSky`, `enclosed`) — no new probe types.
 - Pure math over cached inputs — vitest-locked like the rest of scoring.
+
+## Group terms (19)
+
+`GroupBonus` rides the same cache/recompute contract, derived from the
+engagement group's live tags + the engagement map: `pincer +2` ·
+`crossfireValue +2` (majority-ranged group, ≥2 range members) ·
+`splitValue +2` (map pins ≥2, strat spends pins) · `boxCoverageGap −2`
+(uncovered box/fuse finisher against a group). Shield-front + apple-back
+groups prefer line-clear/flank; any group `gapple` tag → sustained pressure.

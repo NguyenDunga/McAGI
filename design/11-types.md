@@ -33,6 +33,25 @@ type Role = 'shield' | 'range' | 'demo' | 'flank' | 'utility';
   skeleton→range · creeper→demo · spider→flank · enderman→utility; ties
   nearest-first; `'any'` holders claim last.
 
+## Engagement types (19 — multiplayer)
+
+```ts
+type Assignment = Map<Uuid /* mob */, Uuid /* pinned player */>;  // SquadState.assignments
+```
+
+- `MobState.assignee: Uuid | null` — the player this mob is pinned to by the
+  engagement map; `null` = acting on the squad focus.
+- `SquadState.target` **is** the focus (canonical name stays `target` — every
+  doc and step uses it); `SquadState.group: Uuid[]` snapshots the engagement
+  group, focus first.
+- `PlayerState.group: number` — cluster id from rescan-time clustering;
+  `-1` = unclustered (dead/left; pruned next pass).
+- `StepCtx` additions: `group: PlayerState[]` (focus first) and
+  `assigneeFor(mob: MobState): PlayerState` — steps read pins through these,
+  never re-derive the map. `StepCtx.target` remains the focus.
+- Placement: all engagement fields live in `state.ts` (bottom data layer);
+  the map-deal algorithm lives in `brain.ts` (04).
+
 ## Tech keys (cooldown contract)
 
 ```ts
@@ -132,7 +151,7 @@ interface StratDef {
 
 | Type group | Declared in | Imported by |
 |---|---|---|
-| `Uuid`, `Vec3`, `Role`, `TechKey`, `MobState`, `SquadState`, `PlayerState`, bonuses | `state.ts` | everyone (bottom data layer) |
+| `Uuid`, `Vec3`, `Role`, `TechKey`, `MobState`, `SquadState`, `PlayerState`, bonuses, engagement fields (19) | `state.ts` | everyone (bottom data layer) |
 | `PathPolicy`, `MovementIntent`, probe types | `movement/_types.ts` | movement, strat, mobs |
 | `StratDef`, `StepDef`, `StepCtx` | `strat/_types.ts` | strat, brain, mobs, runner |
 | `MobBehavior`, `MobCtx`, `Quirk` | `mobs/_types.ts` | mobs, brain |

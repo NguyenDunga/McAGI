@@ -26,6 +26,8 @@ type TelemetryEvent =
   | { kind: 'stratEnd'; tick: number; squadId: number; strat: string;
       outcome: 'kill' | 'broken' | 'timeout' | 'dissolved';
       durationTicks: number; spectacle: SpectacleFlag[] }
+  | { kind: 'playerDown'; tick: number; victim: Uuid; groupSize: number;
+      squadId: number | null; focus: boolean }
   | { kind: 'dissolve'; tick: number; squadId: number; reason: 'empty' | 'noLOS' | 'error' };
 
 type SpectacleFlag =
@@ -33,9 +35,13 @@ type SpectacleFlag =
   | 'seal' | 'volleyKillshot' | 'mortar' | 'boost';
 ```
 
-- `stratEnd` fires when an executing strat terminates: target died (`kill`),
-  step break (`broken`), or squad dissolved mid-strat. `durationTicks` = ticks
-  from `commit` to termination.
+- `stratEnd` fires when an executing strat terminates: the focus died with no
+  group left to refocus (`kill`), step break (`broken`), or squad dissolved
+  mid-strat. `durationTicks` = ticks from `commit` to termination.
+- `playerDown` fires on every player death inside an engagement (19) —
+  `focus` marks whether the squad's target fell. Squads refocus instead of
+  dissolving while the group lives, so boring-death math is unchanged:
+  per-event, per-strat.
 - `spectacle` accumulates flags while the strat executes (a fling solved →
   `launch`; a seal plan placed ≥1 cell → `seal`; …). It is the boring-death
   input below. Flags are recorded by the primitives/catalog via O(1) writes to
@@ -83,7 +89,7 @@ effectiveWeight(strat) = baseWeight × max(0.40, 0.95 ^ boringStreak)
 ```
 /mcagi dump
   config: tier=3 squadCap=6 cohesionRadius=20 reactionTicks=5 …
-  squads: #1 target=Steve state=executing strat=zombie_skeleton step=1/3 score=9
+  squads: #1 focus=Steve group=3 pins=2 state=executing strat=zombie_skeleton step=1/3 score=9
   telemetry (per strat): attempts kills boring% avgDuration effWeight
     zombie_skeleton      14  9   21%   38t   9.00
     creeper              3   1   67%   22t   8.57   ← decaying

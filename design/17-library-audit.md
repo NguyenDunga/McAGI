@@ -19,6 +19,9 @@ vanilla methods — likely works, must be proved) · 🔴 gap (no path or weak p
 | `kubejs` | `2601` @ bcd2869d | KubeJS **8.0.x** for MC **26.1.2** (NeoForge) — the current line |
 | `ProbeJS` | `1.21` @ 3932d8c | ProbeJS **8.0.x** typings dumper — targets MC **1.21.1** + KubeJS `2101.7.2` |
 | `fabric-api` | `26.4` @ 95822caa5 | Fabric API for MC 26.4 — Fabric itself is alive on 26.x |
+| `kubejs-2101` | `2101` @ ba1f722 | KubeJS **2101.7.x** for MC **1.21.1** (NeoForge) — the *pinned* M0 line; added 2026-12-08 for pinned-stack event-surface checks (VERIFY #11) |
+| `rhino` | main @ c08084e | Rhino fork (latvian) — cloned 2026-12-08 for script-reflection-limit evidence (18 §1 amendment); external audit read `c285e99` (2101.2.8), pack pins **2101.2.7-build.81** — minor drift, noted |
+| `neoforge-accesstransformer-1.21.1.cfg` | fetched 2026-12-08 (branch `1.21.1` @ `2ffbdab`) | NeoForge access transformer — proves `Mob.goalSelector`/`targetSelector` **public** (L206–207); also the check that #9 is reachable |
 
 ## 1. The ecosystem matrix (the load-bearing finding)
 
@@ -59,6 +62,13 @@ Spec impact (applies after the §7 decision, on whichever line is chosen):
 
 ## 3. Lever-by-lever audit (against KubeJS 8 / `2601` source)
 
+> **Amendment 2026-12-08** (external audit, re-verified against `.bin/`):
+> rows below are corrected in place where the original audit was wrong —
+> goal surgery (NeoForge AT), collision (team `collisionRule` candidate),
+> reflection (blocked from scripts — 18 §1 amendment), #14 method name
+> (2101 vs 2601), carried block (public interop, no reflection). Full trail:
+> `design/VERIFY.md` → "External verification pass 2026-12-08".
+
 | Need (spec) | Path found | Evidence | Status |
 |---|---|---|---|
 | **L1** `setTarget` cross-species | No KJS surface. Rhino reflection on vanilla public `Monster.setTarget` — scripts hold live entity objects, so direct method calls resolve | no `target` hit in `core/`; Rhino interop live (`script/KubeJSContext*`) | 🟡 VERIFY #2 |
@@ -67,16 +77,17 @@ Spec impact (applies after the §7 decision, on whichever line is chosen):
 | **L3** rotation | `setRotation(yaw,pitch)`, `getYRot/getXRot`, `setPositionAndRotation` | `core/EntityKJS.java:331-340` | ✅ |
 | **L4** motion writes | `setMotionX/Y/Z` + getters (componentwise; TS wraps a Vec3 helper). `setX/Y/Z` + `teleportTo` **exist** — forbidden by doctrine (velocity is law), noted so nobody "helpfully" uses them | `core/EntityKJS.java` | ✅ |
 | **L4** jump on demand | One `setMotionY` write — same path as any motion | — | ✅ |
-| **L5** creeper fuse write | **No KJS API, no access-transformer entry** (`accesstransformer.cfg` has zero creeper/monster lines). `setCharged` likely reflection-callable (vanilla public). Fuse field is private → reflection gamble | `core/` grep: empty; AT cfg: empty | 🔴 **top risk** |
-| **L5** detonation fallback | `level.explode(x,y,z,ExplosionProperties)` — fully scriptable arbitrary blasts — **and** `ExplosionKubeEvent` exposes `calculateExplodedPositions()` with remove/clear (surgical demolition control!) | `core/LevelKJS.java:117`, `level/ExplosionKubeEvent.java:102-118` | ✅ but ⚠️ loses creeper hiss/flash (spectacle tell) |
+| **L5** creeper fuse write | **No KJS API, no access-transformer entry** (`accesstransformer.cfg` has zero creeper/monster lines). Fuse field is private — and **script reflection is blocked** (18 §1 amendment: classfilter denies `java.lang` prefix; `wrapAsJavaObject` swaps AccessibleObjects for undefined). **NBT route** covers fuse length + charge: `Fuse`/`ExplosionRadius`/`powered` via `EntityKJS.kjs$mergeNbt` (kubejs-2101:393–422). Live swell progress stays vanilla-only | `core/` grep: empty; AT cfg: empty; NBT surface verified on 2101 | 🔴→🟡 VERIFY #3 (NBT path) |
+| **L5** detonation fallback | `level.explode(x,y,z,ExplosionProperties)` — fully scriptable arbitrary blasts (**2101: returns `Explosion`**; void on 2601) — **and** `ExplosionKubeEvent.After.getAffectedBlocks()` on **2101** (`calculateExplodedPositions()` is 2601-only) + remove/clear (surgical demolition control!) | `core/LevelKJS.java:117`, `level/ExplosionKubeEvent.java` (2101 @ L101; 2601 @ L102–118) | ✅ but ⚠️ loses creeper hiss/flash (spectacle tell) |
 | **07/15** `setBlock` (build/seal) | `level.getBlock(pos).setBlockState(state, flags)` + `getBlockState()` probes | `level/LevelBlock.java:136-165` | ✅ |
-| **15** enderman `carriedBlockState` | Private field, no AT entry → reflection `setAccessible` gamble under NeoForge runtime | AT cfg: empty | 🔴 VERIFY #13 |
+| **15** enderman `carriedBlockState` | **No reflection needed** — `getCarriedBlock()`/`setCarriedBlock()` proven **public** at bytecode level (18 §3); direct interop call. (Script reflection is blocked anyway — 18 §1 amendment; the "no AT entry" note was about the KJS surface only) | 18 §3 evidence trail | ✅ VERIFY #13 (live check only) |
 | **06** `IsBaby` read | Reflection on vanilla public `isBaby()` | — | 🟡 VERIFY #7 |
 | **06** `startRiding` (jockey) | Reflection on vanilla public `startRiding` | — | 🟡 VERIFY #7 |
 | LOS poll (brain) | `canEntityBeSeen(LivingEntity)` + `rayTrace()` | `core/LivingEntityKJS.java` | ✅ |
 | Held-item sample (10) | `getMainHandItem`, `isHoldingInAnyHand(pred)` | `core/LivingEntityKJS.java` | ✅ VERIFY #12 easy |
-| Goal surgery (09 MANUAL) | `getGoalSelector()` is public but `GoalSelector` flags are private, no AT → **post-write override becomes PRIMARY**, surgery best-effort | AT cfg: empty | 🔴→🟡 VERIFY #9 |
-| Ghosting collision-disable (03) | No API whatsoever | — | 💀→ drift-cancel is PRIMARY (already planned fallback) |
+| Goal surgery (09 MANUAL) | KubeJS AT empty — but **NeoForge 1.21.1 AT makes `Mob.goalSelector`/`targetSelector` PUBLIC** (cfg L206–207 @ `2ffbdab`) → direct field read, no reflection. GoalSelector *internals* may still be private → probe `v08_09`; post-write override stays fallback | NeoForge AT fetched 2026-12-08; `v08_09` probe | 🟡 VERIFY #9 |
+| Ghosting collision-disable (03) | No entity-level API; **vanilla team `collisionRule` (`never`/`pushOtherTeams`) is a candidate lever** — mob team-membership unproven (KJS 2101: `getTeam()`/`getTeamName()` only, no `setTeam` surface) → probe `v06`; drift-cancel stays primary until proved | external audit 2026-12-08; `v06` probe | 💀→🟡 VERIFY #6 |
+| **Script-level reflection** (18 §1 tiers) | **BLOCKED, twice over**: `kubejs.classfilter.txt` denies `java.lang` prefix (no `reflect` allow) **and** `KubeJSContext.wrapAsJavaObject` swaps every `AccessibleObject` for undefined ("Reflection access denied") — unconditional | `kubejs.classfilter.txt`; `script/KubeJSContext.java` (2101) | 💀 → NBT / native interop / companion mod (18 §1 amendment) |
 | Write timing (09/12) | `ServerEvents.TICK` fires at `tickServer` **RETURN** = post-tick by construction | `core/mixin/MinecraftServerMixin.java:97` | ✅ VERIFY #8 structurally settled |
 
 ## 4. Event mapping (10/01/12 hooks → real events)
@@ -91,7 +102,7 @@ Spec impact (applies after the §7 decision, on whichever line is chosen):
 | `/mcagi` command tree | `ServerEvents.command` / `commandRegistry` / `basicCommand` (native command events) + `PlayerEvents.chat` fallback | ✅ |
 | Arrow fired (`rangedTag`) | no projectile event; `EntityEvents.spawned` targeted `minecraft:arrow` fires on shot | 🟡 VERIFY #11 |
 | Block placed/broken (`builderTag`) | `BlockEvents.placed` / `broken` (targeted by block) | ✅ |
-| Shield raised (`shieldTag`) | no use-item event; `ItemEvents.rightClicked` (shield item) covers the raise-click; sustained "raised" state = reflection on using-seconds | 🟡 |
+| Shield raised (`shieldTag`) | no use-item event; `ItemEvents.rightClicked` (shield item) covers the raise-click; sustained "raised" state = poll `isUsingShield()` (vanilla public interop — reflection blocked, 18 §1 amendment) | 🟡 |
 | Apple consumed (`gappleTag`) | `ItemEvents.foodEaten` | ✅ |
 | Explosion (demolition, 15) | `ExplosionKubeEvent` — cancellable, editable block positions | ✅ |
 | Hurt events (`interceptArrow` telemetry) | `EntityEvents.beforeHurt` / `afterHurt` | ✅ |
@@ -116,6 +127,10 @@ Spec impact (applies after the §7 decision, on whichever line is chosen):
 > native swell API for L5, public carried-block accessors, drift-cancel and
 > post-write-override promoted to primary, bounded-reflection doctrine for the
 > rest. This register is kept as the audit record; 18 owns the resolutions.
+> **Amended 2026-12-08:** the reflection doctrine was retired (script
+> reflection blocked — 18 §1 amendment); fuse/charge moved to the NBT route;
+> goal surgery rides the NeoForge-public field. See 18 + `VERIFY.md` →
+> "External verification pass 2026-12-08".
 
 1. **Platform trilemma (§1/§7)** — Fabric is dead for modern MC; OUTLINE's
    settled stack line must change. Blocking M0.

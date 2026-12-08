@@ -32,6 +32,7 @@ vanilla-looking, and every player death should be a **spectacle** — never a bo
 | Strat catalog | 40 composition-keyed strats (solo → three 5-mob set plays → triple/siege forms → `full_squad` composite finale), registry-driven. Baby zombie variant gets its own strats. |
 | Terrain warfare | Houses are targets: structure probes, chain breaches, breach-mouth funnels, enderman block theft/reclamation, reachability classes, plunging fire, anti-camp ladder (15/16). |
 | Terrain-aware scoring | Strats scored by style points + live terrain (lava, ledges, cover, open sky) — best available play wins. |
+| Multiplayer co-op | Groups are first-class: proximity-clustered engagement groups, focus/coverage targeting, engagement-map pins, group scoring/split/boxing rules (19). |
 | Difficulty tiers | Tiers 1–5 = presets of knobs (squad cap, reaction latency, cooldowns, strat flags). |
 | Config | `/mcagi` command tree only — tier, squad cap, cohesion radius, per-strat kill switches. |
 
@@ -59,6 +60,7 @@ vanilla-looking, and every player death should be a **spectacle** — never a bo
 | `16-strat-expansion.md` | Catalog v1.2: 8 siege/triple keys + step upgrades to six v1.1 strats |
 | `17-library-audit.md` | Static API audit: what KubeJS/ProbeJS actually expose, risk register, platform decision |
 | `18-gap-resolutions.md` | Every 🔴 gap resolved vs 1.21.1 bytecode: native paths, promotions, reflection doctrine |
+| `19-multiplayer.md` | Engagement groups, focus/coverage targeting, engagement map, group rules |
 
 ## Milestones (detail: `design/08`)
 
@@ -81,6 +83,7 @@ Full history: git. Each line = the settled answer; rationale lives in the docs a
 - **Adaptation loop** — observe → decaying player tags (`ranged/shield/builder/pearl/…`) → dirty-mark → immediate re-score (rate-limited 20t) → reactive quirks (peek duels, enderman 2-block cover assist, shield rear-arc). No new catalog entries — quirks follow the `spider_any` addon pattern (10).
 - **Vanilla signatures preserved** — primed creepers freeze mid-fuse (stationary + hiss), spiders stay gaze-frozen, skeletons draw before release; strats choreograph around these quirks, never fight them. A stationary fuse is an anchor: squad members keep pressuring the player so they stand next to it (00/03/05/06).
 - **Creepers are inert ammunition** — a creeper never executes movement tech; it is 100% vanilla-stationary from prime → explode. Flinging a creeper is *another mob's job* (ally strike/launch + motion-at-impact, reads as vanilla knockback). All mobs gain **jump-on-demand** (parkour over terrain), and creeper blasts double as vertical **boosts** for allies via vanilla blast knockback (03/05/06).
+- **Explosion determinism (M0-proved)** — blast knockback is a deterministic function of geometry + line-of-sight (bit-identical vector across identical controlled blasts), so launch/boost choreography can predict the exact impulse; block carve is stochastic (inherent `Random`), so strats design around expected carve volume, never exact hole shapes (VERIFY #14, 15-terrain-warfare).
 - **Squad ghosting** — squad-affiliated mobs no longer push each other's hitboxes; angle/path math treats allies as collision-free. Drift-cancel each tick is the **primary** mechanism (no native collision-disable exists in 1.21.1 — 18) (03).
 - **Skeleton volleys are general capability** — not a strat feature: every skeleton double-volleys (high + low to one predicted point, two-axis dodge); triple-volley (post-dodge arrow) gated on prediction confidence, `predictWindow` knob (02/03/06).
 - **Catalog v1.1 = 32 strats** — includes three explicit 5-mob set plays: `anvil_storm`, `full_web`, plus the `full_squad` composite (05).
@@ -105,3 +108,4 @@ Full history: git. Each line = the settled answer; rationale lives in the docs a
 - **Catalog v1.2 = 40 strats** — supersedes v1.1's 32: adds triple forms (`zombie_zombie_zombie`, `skeleton_skeleton_skeleton`, `spider_spider_spider`, `creeper_creeper_creeper`) and siege keys (`skeleton_creeper_creeper`, `spider_creeper_creeper`, `zombie_creeper_creeper`, `enderman_spider`) + step upgrades to six v1.1 strats (16).
 - **Misdirection by truth** — no fake cues ever (no phantom hiss/draw sounds, no NBT lies); misdirection is real actions arranged (real peels, real cooldowns, real breaks). Fabricated tells would make deaths *unfair*, which the north star forbids (15 §8).
 - **Gap resolutions** — all library gaps closed without a bridge mod (18, bytecode-verified on 1.21.1): `setTarget`, creeper swell API (`setSwellDir` prime/defuse), `getCarriedBlock`/`setCarriedBlock`, `isBaby`/`setBaby`, `startRiding`, `AbstractArrow.setOwner` all public; drift-cancel + post-write override promoted to primary; **bounded-reflection doctrine** (M0-proved, graceful fallbacks) for fuse length, charge, goal surgery; default fuse = vanilla 30t with choreography-staggered strikes.
+- **Multiplayer doctrine** — the pack fights groups, not duelists: players cluster into engagement groups (single-linkage, `groupRadius` 20, rescan-only). Squads keep one vanilla **focus** target — L1 is single-entity — as the geometry anchor, while the **engagement map** deals `shield`/`flank` pins across the group (`splitMinSquad` 4; range/demo stay converged). Group scoring terms (`pincer`/`crossfireValue`/`splitValue`, `boxCoverageGap` penalty), split-box pattern, per-assignee LOS, refocus-on-focus-death (no dissolve while the group lives). Solo players are singleton groups — pre-19 behavior is the degenerate case (19).

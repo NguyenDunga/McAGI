@@ -25,8 +25,9 @@ sideways (00 §"Rules for these specs").
 17. `16-strat-expansion.md` — catalog v1.2: siege/triple keys + step upgrades.
 18. `17-library-audit.md` — static API audit of KubeJS/ProbeJS/Fabric (.bin/ evidence).
 19. `18-gap-resolutions.md` — every audit gap resolved against 1.21.1 bytecode.
-20. `08-perf-testing.md` — budgets, arena, milestones M0–M5.
-21. `VERIFY.md` — consolidated M0 in-game proof checklist (#1–#16).
+20. `19-multiplayer.md` — multiplayer co-op: engagement groups, focus/coverage, engagement map, group rules.
+21. `08-perf-testing.md` — budgets, arena, milestones M0–M5.
+22. `VERIFY.md` — consolidated M0 in-game proof checklist (#1–#18).
 
 ## Doc ownership map
 
@@ -51,7 +52,8 @@ sideways (00 §"Rules for these specs").
 | `16-strat-expansion.md` | Catalog v1.2: 8 new keys + step upgrades to v1.1 strats |
 | `17-library-audit.md` | Library capability audit: lever-by-lever API paths, event mapping, risk register, platform decision |
 | `18-gap-resolutions.md` | Gap resolutions: native paths verified at bytecode level, promotions, reflection doctrine |
-| `VERIFY.md` | M0 behavioral proofs checklist (#1–#16) |
+| `19-multiplayer.md` | Engagement groups, focus/coverage targeting, engagement map, group rules |
+| `VERIFY.md` | M0 behavioral proofs checklist (#1–#18) |
 
 ## Conventions
 

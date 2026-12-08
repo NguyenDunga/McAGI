@@ -10,6 +10,8 @@ re-look-up entities by id in hot paths, cache refs at join (01-*.md).
 | L1 force-target pass | every tick, executing squads only | one pass over active mobs; ≤0.1ms @ 40 mobs |
 | Brain pass (phase group) | every 4t | ≤0.3ms per phase @ 10 squads |
 | Squad rescan | every 40t | selector-only TS loop; ≤0.2ms |
+| Group clustering + map deal (19) | every rescan (40t) | O(P²) @ P ≤ 20 + deal; ≤0.1ms |
+| Assignee LOS polls (19) | every 20t per pin | ≤0.05ms per squad |
 | Rescore (per squad) | every `rescoreInterval` | cached TerrainBonus; ≤0.5ms |
 | Terrain scan (full) | squad creation + strat commit only | ≤40 spot block-probes, no chunk loads |
 | Arrow flight | on step only | solver + spawn; arrows despawn vanilla |
@@ -25,7 +27,9 @@ re-look-up entities by id in hot paths, cache refs at join (01-*.md).
 Superflat-adjacent world with: open field · wall + cliff (ledge/lava) · cave with
 ceiling · water channel · obsidian floor patch (trapdoor negative case) ·
 configurable spawn pads per composition (1–12 mobs). Debug overlay: `/mcagi dump`
-shows per-squad state/strat/score/step live.
+shows per-squad state/strat/score/step live. Multiplayer pass (M1+): ≥2 real
+clients over LAN — the arena proves engagement behavior, not just solo geometry
+(VERIFY #17–18).
 
 ## Tests (vitest, no game required)
 
@@ -36,6 +40,8 @@ shows per-squad state/strat/score/step live.
 - Plausibility rules (07) — whitelist filtering, reach chains, build order.
 - Ghosting drift-cancel (03) — teammate-push deltas removed from intended
   velocity; formation geometry holds under simulated push noise.
+- Engagement (19) — clustering chains, deal/release determinism, GroupBonus
+  math, refocus transitions (`tests/engagement.md`).
 
 ## VERIFY list (M0, in-game)
 

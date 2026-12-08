@@ -76,6 +76,18 @@ means exactly this. Terms not listed here have no hidden meanings.
 | **Reclamation** | Enderman stripping a player structure and rebuilding it as the squad's tomb/seal — deconstruction by theft. |
 | **Misdirection by truth** | Only real actions are used to deceive (real peels, real cooldowns, real breaks); fake cues are banned forever. |
 
+## Multiplayer vocabulary (19)
+
+| Term | Meaning |
+|---|---|
+| **Engagement group** | Players single-linkage-clustered within `groupRadius` at rescan — one fight. A solo player is a singleton group; every rule treats both identically. |
+| **Focus** | The squad's single vanilla target (L1 is one-entity): the highest-threat group member. Anchors all geometry — orbits, wraps, fuses, boxing, volley convergence, LOS/dissolve rules. |
+| **Assignee / engagement map** | Per-mob pin (`MobState.assignee`, dealt at commit): `shield`/`flank` spread across the group, `range`/`demo` stay on the focus. |
+| **Split** | Spreading melee pressure across ≥2 group members. Emergent first (group wider than `cohesionRadius` → separate squads), engagement-map residual second; gated by `splitMinSquad`. |
+| **GroupBonus** | Scoring terms from group shape: `pincer`, `crossfireValue`, `splitValue`, `boxCoverageGap` — cached on the squad like TerrainBonus. |
+| **Split-box** | Enderman pattern walling off the seam between the focus and their nearest ally — divides the group into duels (07). |
+| **Refocus** | Focus dies → squad re-targets the nearest live group player and rescores; dissolve only when the group is empty. |
+
 ## Ops vocabulary
 
 | Term | Meaning |

@@ -17,7 +17,8 @@ export interface MobState {
   role: Role | null;              // assigned at strat commit ('shield'|'range'|'demo'|'flank'|'utility'|null)
   techCd: Map<string, number>;    // per-tech cooldown remaining (ticks), keys = tech names
   busy: boolean;                  // mid-tech lock (e.g. creeper in flight) — choreography skips it
-  lastSeenTarget: boolean;        // has LOS to squad target (refreshed by brain LOS poll)
+  lastSeenTarget: boolean;        // has LOS to squad focus (refreshed by brain LOS poll)
+  assignee: Uuid | null;          // pinned player from the engagement map (19); null = acting on the squad focus
 }
 
 export type StratState = 'scoring' | 'executing' | 'regroup';
@@ -26,7 +27,9 @@ export interface SquadState {
   id: number;
   leader: Uuid;
   members: Uuid[];
-  target: Uuid | null;            // the player; null when squad dissolved
+  target: Uuid | null;            // FOCUS player (19): highest-threat group member anchoring geometry; null when dissolved
+  group: Uuid[];                  // engagement-group snapshot, focus first (19); recomputed on rescore
+  assignments: Map<Uuid, Uuid>;   // engagement map: mob uid → pinned player uid (19); redealt on rescore
   state: StratState;
   strat: string | null;           // registry key of committed strat
   step: number;                   // current step index
@@ -47,7 +50,7 @@ export interface TerrainBonus {   // recomputed on squad creation + strat commit
 
 export const mobs   = new Map<Uuid, MobState>();
 export const squads = new Map<number, SquadState>();
-export const players = new Map<Uuid, PlayerState>();   // pos history → velocity for prediction
+export const players = new Map<Uuid, PlayerState>();   // pos history → velocity, group id (19), tags (10)
 ```
 
 ## Invariants (brain.ts enforces; tests assert)
@@ -68,6 +71,8 @@ export interface Config {
   tier: 1|2|3|4|5;
   squadCap: number;             // default 6 — hard max coordinated mobs per squad
   cohesionRadius: number;       // default 20.0 — blocks
+  groupRadius: number;          // default 20.0 — engagement clustering radius (19)
+  splitMinSquad: number;        // default 4 — squads smaller than this never spread pins (19)
   reactionTicks: number;        // L1 latency floor (tier preset; 12 → 1 across tiers)
   cooldownMult: number;         // tech cooldown multiplier (1.6 → 0.4)
   rescoreInterval: number;      // ticks (20; tier 5 = 10)

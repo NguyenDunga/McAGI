@@ -4,3 +4,5 @@ typings/
 dev-instance/
 *.log
 .bin/
+.server/
+.client/

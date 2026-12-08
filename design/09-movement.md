@@ -76,9 +76,11 @@ write out of the way — in priority order:
    proof below (VERIFY #8).
 3. **Never `NoAI`** — it kills attacks and aggro with the movement; unusable.
 
-> Resolution (18 §1): the post-write override is **primary** — goal surgery
-> rides bounded reflection on the protected `goalSelector` field (M0 VERIFY
-> #16); fallback detection records per mob type as before.
+> Resolution (18 §1, amended 2026-12-08): the post-write override is
+> **primary** — goal surgery rides the **NeoForge-public** `goalSelector`
+> field (access transformer L206–207; M0 VERIFY #9); script reflection is
+> blocked (18 §1 amendment) and was never needed here; fallback detection
+> records per mob type as before.
 
 STEERED works on the same fallback write: goal computes heading, catalog adds
 lateral velocity on top before integration.
@@ -250,8 +252,10 @@ in-flight controllers — physics is the flight model.
    fling ≤1.2, backpedal/dart bursts ≤2× cap, everything else strict.
 4. **Drift-cancel (ghosting)** — each tick subtract teammate-push position
    deltas from intended velocity so squads hold formation geometry exactly
-   (03 shared contract). **Primary mechanism** — no native collision-disable
-   exists in 1.21.1 (18-gap-resolutions).
+   (03 shared contract). **Primary mechanism** — no entity-level collision-
+   disable exists in 1.21.1 (18-gap-resolutions); team `collisionRule` is a
+   candidate upgrade pending the `v06` probe (mob membership mechanics
+   unproven; MC-87984/MC-158597 quirks).
 5. **Trace** — every caller logs one line in verbose dump mode: intent,
    computed velocity, clamp applied.
 

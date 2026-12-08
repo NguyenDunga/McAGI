@@ -103,6 +103,27 @@ in 05/16) — it lives in behavior quirks and step-internal reactions, the
   events, position) — no inventory peeking beyond held/main hand, no NBT
   digging (R1: brain-only, vanilla-plausible reads).
 
+## Group aggregation (19 — multiplayer)
+
+Tags stay per-player — the group is an aggregation *view*, never a new tag
+store. `bonus.ts` derives group terms from the group's live tags:
+
+- **Majority ranged** → `crossfireValue` up (one volley set converges on the
+  focus, another lanes the spread).
+- **Shield-front + apple-back** (`shieldTag` and `gappleTag` on *different*
+  players) → line-clear/flank preference: punch the wall, punish the heal line.
+- **Any `gappleTag` in the group** → sustained-pressure doctrine: no disengage
+  choreography anywhere in the squad.
+
+Two loop changes:
+
+- **Dirty-marking:** *any* group member's tag event marks the squad (rate
+  limit unchanged — the group is one fight; a per-player rate limit would let
+  a flanking healer fly under the radar).
+- **Sensing:** focus LOS poll unchanged (dissolve rule keys on the focus); each
+  engagement-map pin gets its own 20t LOS poll for spread-role break checks
+  (budget: 08).
+
 ## State & config additions
 
 - `PlayerState`: `tags: Map<Tag, decayTicks>`, `heldItem`, `lastShotTick`.

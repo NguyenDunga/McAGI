@@ -10,12 +10,15 @@ is correct, and it removes every persistence bug class).
 - `mobs: Map<Uuid, MobState>` — uid (phase = `uid % 4`), cached entity ref
   (never re-looked-up in hot paths), variant key (set at join, never mutated),
   squad id (-1 = unaffiliated), role, `techCd` per-tech cooldown map, `busy`
-  mid-tech lock, `lastSeenTarget` LOS flag.
-- `squads: Map<number, SquadState>` — leader, members, target, state machine
-  (`scoring | executing | regroup`), committed strat key, step index/timer,
-  rescore cooldown, last score, cached `TerrainBonus`.
+  mid-tech lock, `lastSeenTarget` LOS flag, `assignee` pinned-player ref
+  (19; null = acting on the squad focus).
+- `squads: Map<number, SquadState>` — leader, members, target (the **focus**,
+  19), state machine (`scoring | executing | regroup`), committed strat key,
+  step index/timer, rescore cooldown, last score, cached `TerrainBonus`,
+  `group: Uuid[]` (engagement-group snapshot, focus first) and `assignments`
+  engagement map (mob → pinned player; redealt on rescore, 19).
 - `players: Map<Uuid, PlayerState>` — position history → velocity for arrow
-  prediction; **adaptation tags** (`design/10`): `tags: Map<Tag, decayTicks>`
+  prediction; `group` cluster id (19); **adaptation tags** (`design/10`): `tags: Map<Tag, decayTicks>`
   (`ranged`/`melee`/`shield`/`builder`/`pearl`/`gapple`, decayed per tick,
   refreshed by observed events), `heldItem`, `lastShotTick`.
 - `TerrainBonus` — `lavaNear`, `ledgeNear`, `coverInLane`, `openSky`,

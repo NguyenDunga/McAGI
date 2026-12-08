@@ -18,16 +18,18 @@ the squad is dead. No recruiting: composition only shrinks mid-fight.
 
 - **SCORING** — enumerate strats whose `required` composition ⊆ current members;
   score each (below); commit to argmax; assign roles per the strat's `required`
-  list; `state = 'executing'`, `step = 0`.
+  list and deal the engagement map (19); `state = 'executing'`, `step = 0`.
 - **EXECUTING** — on the leader's brain phase (01-*.md), run
   `STRATS[squad.strat].steps[squad.step]`. Steps advance on completion signal or
   timeout (`stepTimeout = 60 × cooldownMult` ticks → counts as break; strats must
   never deadlock). Any step's `isBroken()` → BREAK.
 - **BREAK** — `state = 'regroup'`; surviving members keep squads; next pass
   rescores (possibly a different strat now that composition changed).
-- **DISSOLVE** — squad empty, or all members lost LOS of the target (vanilla
-  rules: squad forgets only when *every* member loses sight) → clear squad ids;
-  mobs act vanilla until re-engaged.
+- **DISSOLVE** — squad empty, every player in the engagement group dead/left,
+  or all members lost LOS of the focus (vanilla rules: squad forgets only when
+  *every* member loses sight) → clear squad ids; mobs act vanilla until
+  re-engaged. Focus death with group members alive is **not** a dissolve:
+  refocus on the nearest live group player and rescore (19).
 
 Leader death: leadership passes to lowest-uid survivor (invariant, 02-*.md).
 
@@ -48,6 +50,10 @@ for (const mob of unaffiliated()) {
 LOS poll: every 10 ticks per squad, mark members `lastSeenTarget` via
 eye-line block checks (raycast to target's eye position); all-false → dissolve.
 
+Engagement clustering (19) runs in the same rescan pass: live players are
+single-linkage-clustered within `config.groupRadius` before detection — group
+ids land on `PlayerState.group`.
+
 ## Role assignment
 
 Strat `required` is an ordered role list, e.g. `['shield','range','demo']`.
@@ -56,6 +62,11 @@ profile, skeleton→range, creeper→demo, spider→flank, enderman→utility),
 nearest-first among candidates. Missing an
 *optional* slot → that step is skipped (graceful degrade); missing a *required*
 member before commit → strat is not a candidate at all.
+
+The engagement map (19) then assigns *which player* each member presses:
+`range`/`demo` → the focus; `shield`/`flank` → spread across the group when
+the squad is ≥ `config.splitMinSquad`; pins release on assignee death or
+outrange.
 
 ## Style scoring
 
@@ -73,6 +84,8 @@ score  = strat.baseWeight                              // registry constant
        + sync              +2    // ≥2 members can act within the same 20t window
        + spectacle         +2    // strat has a set-play finisher (launch, trapdoor,
                                  //   bait_box, volley-killshot, airburst)
+       + group             GroupBonus terms (19): pincer +2, crossfireValue +2,
+                           splitValue +2, boxCoverageGap −2
        − whiff risk:
            −3              target airborne or in water (set plays whiff)
            −2 × (members on long tech cooldown)

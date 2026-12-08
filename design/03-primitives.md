@@ -32,6 +32,10 @@ export function forceTarget(mob: MobState, target: ServerEntity): void {
   thorns interaction — the old `damage 0` hack's problems don't exist here).
 - Vanilla overrides: if the mob re-targets on its own (player punched it), we
   simply re-inject on the next L1 pass — the plan wins within reaction latency.
+- **Per-mob pins (19):** L1 is a per-mob call — the engagement map may point
+  different squad members at different players of the same group. "One target
+  per squad" stays true for *geometry*: the focus anchors every set play;
+  pins only spread melee/flank pressure.
 
 ## L2 — Ballistic arrows (`arrow.ts`)
 
@@ -150,9 +154,10 @@ export function charge(creeper: MobState): void                // setCharged(tru
 - **API resolution (18 §2):** fuse control rides the vanilla swell API —
   `prime` = `setSwellDir(1)`, `defuse` = `setSwellDir(0)` (new: abortable fuse,
   a legitimate feint under 15 §8), detonation = vanilla fuse expiry (default
-  30t), awareness = `ExplosionKubeEvent`. Custom fuse lengths and `charge` are
-  bounded-reflection upgrades (18 §1) with named fallbacks: choreography-
-  staggered strikes and blast-boost spectacle.
+  30t), awareness = `ExplosionKubeEvent`. Custom fuse lengths and `charge` ride
+  the **NBT route** (`Fuse`/`ExplosionRadius`/`powered` via `mergeNbt` — script
+  reflection is blocked, 18 §1 amendment) with named fallbacks:
+  choreography-staggered strikes and blast-boost spectacle.
 - `mobGriefing` respected automatically (we assume defaults; griefing-off
   servers simply lose line-clear/trapdoor value — strats rescore around it via
   `coverInLane`/`lavaNear` bonuses reading actual breakability).
@@ -170,8 +175,10 @@ export function charge(creeper: MobState): void                // setCharged(tru
   always treats ally hitboxes as nonexistent (orbit slots, lane blocks, and
   crossfire angles are computed collision-free). Enforcement: **drift-cancel is primary** — each tick the brain subtracts
   teammate-push position deltas from the mob's intended velocity, so squads
-  hold formation geometry exactly. (No native collision-disable exists in MC
-  1.21.1 — verified in `18-gap-resolutions.md`; the interop-disable branch is
-  deleted.) Unaffiliated mobs collide normally (vanilla).
+  hold formation geometry exactly. (No entity-level collision-disable exists in
+  MC 1.21.1 — verified in `18-gap-resolutions.md`; the interop-disable branch is
+  deleted. Team `collisionRule` is a candidate upgrade — pending `v06` probe;
+  mob team-membership mechanics unproven.) Unaffiliated mobs collide normally
+  (vanilla).
 - Every primitive logs a one-line trace when `config.dump` verbose mode is on
   (M5 telemetry + debugging).

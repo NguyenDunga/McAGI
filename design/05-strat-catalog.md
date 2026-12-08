@@ -7,6 +7,11 @@
 > `16-strat-expansion.md` using `15-terrain-warfare.md` mechanics. Catalog total:
 > **40**. This doc keeps owning the v1.1 entries.
 
+> **Multiplayer note (19):** "player" in every step below is the squad's
+> **focus** unless the acting role is bound to an assignee — the engagement
+> map (19) spreads `shield`/`flank` pins across the group when the squad is
+> ≥ `splitMinSquad`; `range`/`demo` steps always converge on the focus.
+
 Registry entry shape (`strat/_types.ts`):
 
 ```ts
