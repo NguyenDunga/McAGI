@@ -1,0 +1,29 @@
+{
+    "$schema": "https://json.schemastore.org/tsconfig",
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "nodenext",
+        "moduleResolution": "nodenext",
+        "lib": ["ES2022"],
+        "strict": true,
+        "noEmit": true,
+        "noUncheckedIndexedAccess": true,
+        "forceConsistentCasingInFileNames": true,
+        "resolveJsonModule": true,
+        "allowJs": false,
+        "skipLibCheck": true,
+        "types": ["node"],
+        "paths": {
+            "@package": ["./.bin/ProbeJS/next/.probe/@package/index.d.ts"],
+            "@package/*": ["./.bin/ProbeJS/next/.probe/@package/*"]
+        }
+    },
+    "include": [
+        "kubejs/**/*.ts",
+        "tests/**/*.ts",
+        "vitest.config.ts",
+        ".bin/ProbeJS/next/.probe/@package/**/*.d.ts",
+        ".bin/ProbeJS/next/.probe/@side-specific/server/**/*.d.ts"
+    ],
+    "exclude": ["node_modules", "dev-instance", "dist"]
+}

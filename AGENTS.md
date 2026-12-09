@@ -21,6 +21,10 @@ Brutally unfair, vanilla-looking, every death a spectacle.
 - **Hard rules:** brain-only (never touch mob stats/effects/inventory) · no
   custom entities · enderman `setBlock` only under plausibility rules · no
   fairness layer · assume default gamerules.
+- **Size limits:** no file over 120 lines, no function over 60 lines —
+  enforced on `kubejs/**.ts` (not `tests/`) by `scripts/check-limits.mjs`,
+  run by `npm run build` / `npm run dev`. Per-file opt-out:
+  `// @lint-ignore max-lines` / `// @lint-ignore max-func`.
 - **Tests:** `tests/` — vitest, pure logic only, no game imports.
 
 ## ALWAYS: batch reads and writes — one-shot, not one-by-one
