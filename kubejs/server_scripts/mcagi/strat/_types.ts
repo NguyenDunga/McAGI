@@ -1,0 +1,52 @@
+/**
+ * strat/_types.ts — strat-layer contracts (design/11, plans/M1/strat.plan.md).
+ * No logic — only the contracts every strat file implements against.
+ */
+import type { MobState, PlayerState, Role, SquadState, TerrainBonus } from "../state/state.js";
+
+export interface StepCtx {
+    squad: SquadState;
+    stepIndex: number;
+    tick: number;
+    /** bound actor for this step's slot, or null (missing optional → skip). */
+    member(role: Role): MobState | null;
+    /** all actors claiming a role (e.g. 2 skeletons). */
+    members(role: Role): MobState[];
+    /** the squad focus target with velocity + tags. */
+    target: PlayerState;
+    /** cached TerrainBonus — never rescan terrain in a step (law). */
+    terrain: TerrainBonus;
+    /** M1: inert (19) — returns [target]. */
+    group(): PlayerState[];
+    /** M1: inert (19) — always returns the focus target. */
+    assigneeFor(mob: MobState): PlayerState;
+}
+
+export interface StepDef {
+    /** unique within the strat (telemetry/debug). */
+    name: string;
+    /** roles this step acts on (⊆ strat.required). */
+    required: Role[];
+    /** default 1 → timeout = 60 × cooldownMult × mult. */
+    timeoutMult?: number;
+    /** once, before first run (policies, L1 locks). */
+    onEnter?(ctx: StepCtx): void;
+    /** per brain phase; true = completion met. */
+    run(ctx: StepCtx): boolean;
+    /** checked BEFORE run each phase; true → break → regroup. */
+    isBroken(ctx: StepCtx): boolean;
+    /** once on advance/break/dissolve (policy restore, busy release). */
+    onExit?(ctx: StepCtx): void;
+}
+
+export interface StratDef {
+    /** registry + kill-switch key (composition key, 11). */
+    key: string;
+    /** ordered; a missing required member → not a candidate. */
+    required: Role[];
+    /** scoring input (M5 telemetry decays the effective weight). */
+    baseWeight: number;
+    steps: StepDef[];
+    /** per-strat kill switch, keyed against config.strats. */
+    flags: string;
+}
