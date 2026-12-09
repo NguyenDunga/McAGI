@@ -128,7 +128,7 @@ describe("volley burst geometry", () => {
 
     it("postDodgePoint = pos + velocity × window; confidence gates triple", () => {
         const p = { pos: { x: 1, y: 2, z: 3 }, velocity: { x: 0.1, y: 0, z: -0.2 } };
-        expect(postDodgePoint({ ...p, id: "x", prevPos: p.pos, group: -1, heldItem: null, knockbackRes: 0 }, 10)).toEqual({
+        expect(postDodgePoint({ ...p, id: "x", prevPos: p.pos, group: -1, heldItem: null, knockbackRes: 0, lookDir: { x: 0, y: 0, z: 1 } }, 10)).toEqual({
             x: 2,
             y: 2,
             z: 1,

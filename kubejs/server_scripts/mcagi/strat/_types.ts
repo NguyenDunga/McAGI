@@ -2,7 +2,7 @@
  * strat/_types.ts — strat-layer contracts (design/11, plans/M1/strat.plan.md).
  * No logic — only the contracts every strat file implements against.
  */
-import type { MobState, PlayerState, Role, SquadState, TerrainBonus } from "../state/state.js";
+import type { MobState, PlayerState, Role, SquadState, TerrainBonus, Vec3 } from "../state/state.js";
 import type { EntityOps } from "../primitives/_types.js";
 
 export interface StepCtx {
@@ -24,6 +24,15 @@ export interface StepCtx {
     /** M2: the execution seam — plans reach the world ONLY through this
      * (main.ts implements; NULL_OPS headless). design/03 + plans/M2. */
     ops: EntityOps;
+    /** M4: enderman build inputs (07) — whitelist (runtime tag read) +
+     * nearby-block map. Absent ⇒ build strats fail open (regroup). */
+    build?: {
+        whitelist: ReadonlySet<string>;
+        nearby(center: Vec3, radius: number): Map<string, string>;
+    };
+    /** M4: interop availability (18 §1) — surgery primary/fallback proof;
+     * ride = jockey verified (VERIFY #7). Absent ⇒ degrade, never crash. */
+    interop?: { goalSurgery: boolean; ride: boolean };
 }
 
 export interface StepDef {

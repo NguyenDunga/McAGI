@@ -215,3 +215,26 @@ unknown keys, M3 precedent).
 - [ ] Steps touch the world only via `ctx.ops` (grep: no entity access).
 - [ ] Prime-after-anchor for every priming strat (ops `order` log).
 - [ ] Enderman builds reverse exactly on `onExit`; no `place` while observed.
+
+## M4 implementation notes (landed)
+
+- **Composition gate (`strat/composition.ts`):** roles alone stopped being
+  sufficient when M4 added `flank`/`utility` collisions (spider vs baby
+  zombie both flank). `candidates()` now also matches the key's type/variant
+  multiset against the squad: `compositionOf` parses keys (`baby_zombie` is
+  one token; `dummy`/`full_squad` are role-gated ⇒ null; unknown segments
+  fail open), variant is part of the composition (adult strats reject baby
+  members and vice versa). A lone spider can no longer commit `baby_zombie`.
+- **`enderman_squad` roles corrected to `["utility","shield","range"]`** —
+  design/05: front duo (zombie/skeleton bait) + enderman builder. A lone
+  enderman commits `enderman_solo`, never `enderman_squad`.
+- **Exit paths never orphan a build (M4 gate law):** `brain/lifecycle.ts`
+  (split from `loop.ts`) routes every dissolve through `dissolveWithExit` —
+  the current step's `onExit` (exact-reverse teardown) runs BEFORE the squad
+  disappears; `sweepDisabled(ops?)` tears down all builds on the kill
+  switch. `buildledger` gained owner meta (`{type, squadId}`) +
+  `findBuildUid`; `buildrun.teardownSquadBuild` is the dead-builder
+  fallback: an enderman that dies mid-build still reverses its build via
+  `onExit` (member lookup fails ⇒ ledger lookup by squad+type).
+- **Registry:** 23 keys appended in append-only order (index = tie-break);
+  catalog-count gate test pins **32**.

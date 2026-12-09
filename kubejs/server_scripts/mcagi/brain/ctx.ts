@@ -25,6 +25,8 @@ export function makeCtx(squad: SquadState, ctx: BrainCtx): StepCtx {
         group: () => (target ? [target] : []), // M1: inert (19)
         assigneeFor: () => target, // M1: inert (19)
         ops: ctx.ops ?? NULL_OPS, // M2 seam — headless default
+        build: ctx.build, // M4: enderman build inputs (absent ⇒ fail open)
+        interop: ctx.interop, // M4: interop availability (absent ⇒ degrade)
     };
 }
 

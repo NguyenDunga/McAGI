@@ -79,7 +79,7 @@ goes live (`busy` in flight). Strats: `creeper`, `zombie_creeper`
 **Gates:** [x] build [x] tests (145/145) [ ] arena launches observed (±2t
 arrival) [ ] terrain scan ≤ budget (arena probe) · OUTLINE line if settled moved.
 
-### M4 — Utility strats — 🔶 plans landed
+### M4 — Utility strats — 🔶 code-complete (arena pending)
 
 `movement/` catalog (design/09); enderman boxing (design/07 plausibility);
 spider wrap (gaze-freeze exploited); baby raider + jockey; set plays
@@ -90,8 +90,15 @@ spider wrap (gaze-freeze exploited); baby raider + jockey; set plays
 `strat/` pairs (WP2–WP5). M4-only contract change: `EntityOps` grows
 `place`/`clear`/`ride`. v1.2 boundary: `enderman_spider` + 6 triple-siege
 keys are M4.5 (design/16), not here.
-**Gates:** build/tests · plausibility/movement/ghosting suites · arena one
-set play per family · catalog-count test = 32.
+**Landed:** WP1–WP6 code — `movement/` (8 files + suite), `mobs/` enderman
+build stack (`boxgen`/`boxplan`/`buildledger`/`buildrun`), spider wrap,
+baby raider; 23 strat keys appended (catalog 32, gate test). Findings
+encoded in the plan docs: `strat/composition.ts` type/variant gate in
+`candidates()`; `enderman_squad` roles = utility+shield+range; exit paths
+never orphan a build (`dissolveWithExit`, `teardownSquadBuild` dead-builder
+fallback, sweep teardown).
+**Gates:** [x] build [x] tests (214/214) [x] catalog-count = 32 · [ ] arena
+one set play per family · enderman builds reverse cleanly on break (arena).
 
 ### M4.5 — Siege & triples (catalog v1.2) — ⬜
 
@@ -187,4 +194,18 @@ down · two-client pass · build/test green · packaged instance boots clean.
   `skeleton_skeleton` added to WP5. `tests/plausibility.md`,
   `tests/movement.md`, `tests/ghosting.md` design cases fold into the module
   pairs (module-folder convention).
-- _(next: M2 perf-gate measurement at the arena; M4 WP1 implementation)_
+- **2026-12-10 — M4 implemented — code-complete (214/214).** WP1 `movement/`
+  landed (8 files: funnel/clamps core, locomotion, orbit slots, parkour +
+  hitbox profiles, climb, path policies, suicide guards; `mockWorld` harness).
+  WP2 enderman build stack (`boxgen`/`boxplan`/`buildledger`/`buildrun` +
+  `buildrun.md`): plausibility as pure predicates, ≥4t rate limit, gaze
+  suspension >5s breaks, exact-reverse teardown. WP3 spider wrap (freeze
+  never fought; opposite slots). WP4 baby raider (dart/decoy/ride + degrade).
+  WP5: 23 strat keys appended — **catalog 32, gate test pins it**. Findings
+  encoded in plan docs: `strat/composition.ts` (type/variant gate in
+  `candidates()` — roles alone collided once flank/utility landed);
+  `enderman_squad` = utility+shield+range; **exit paths never orphan a
+  build** (`dissolveWithExit` on every dissolve path, `teardownSquadBuild`
+  dead-builder fallback via ledger owner meta, kill-switch sweep tears down);
+  `brain/lifecycle.ts` split (size rule). Remaining: arena observation.
+- _(next: M2 perf-gate measurement at the arena; M4 arena gate)_

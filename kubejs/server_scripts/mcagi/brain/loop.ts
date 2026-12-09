@@ -8,14 +8,22 @@ import { mobs, players, squads, telemetryLog, type MobState, type SquadState } f
 import { byKey, candidates, STRATS } from "../strat/index.js";
 import { bindRoles } from "./roles.js";
 import { lowestUid } from "./detect.js";
-import { makeCtx, logTelemetry, memberMobs } from "./ctx.js";
+import { makeCtx, memberMobs } from "./ctx.js";
 import { pickBest, score } from "./scoring.js";
+import { breakSquad, dissolve, dissolveWithExit, regroupPass, regroupSquad } from "./lifecycle.js";
+
+export { breakSquad, regroupSquad, dissolve } from "./lifecycle.js";
 
 export interface BrainCtx {
     cfg: import("../config/config.js").Config;
     tick: number;
     /** M2 ops seam — threaded to StepCtx.ops (default NULL_OPS). */
     ops?: import("../primitives/_types.js").EntityOps;
+    /** M4: enderman build inputs threaded to StepCtx.build (absent ⇒
+     * build strats fail open). */
+    build?: import("../strat/_types.js").StepCtx["build"];
+    /** M4: interop availability threaded to StepCtx.interop. */
+    interop?: import("../strat/_types.js").StepCtx["interop"];
     logError(squad: SquadState, where: string, err: unknown): void;
 }
 
@@ -27,10 +35,10 @@ export function tickSquad(squadId: number, ctx: BrainCtx): void {
         squad.leader = lowestUid(squad.members.filter((id) => mobs.has(id))); // leader transfer
     }
     const members = memberMobs(squad);
-    if (members.length === 0) return dissolve(squadId, "empty");
+    if (members.length === 0) return dissolveWithExit(squad, ctx, "empty");
     if (squad.target !== null && !players.has(squad.target))
-        return dissolve(squadId, "target-gone");
-    if (!members.some((m) => m.lastSeenTarget)) return dissolve(squadId, "no-los");
+        return dissolveWithExit(squad, ctx, "target-gone");
+    if (!members.some((m) => m.lastSeenTarget)) return dissolveWithExit(squad, ctx, "no-los");
     if (squad.phase === "scoring") return scoringPass(squad, ctx, members);
     if (squad.phase === "regroup") return regroupPass(squad, ctx);
     executingPass(squad, ctx, members);
@@ -92,38 +100,4 @@ function advance(
     squad.stepTick = 0;
     if (squad.stepIndex >= strat.steps.length) return regroupSquad(squad, ctx);
     strat.steps[squad.stepIndex]?.onEnter?.(makeCtx(squad, ctx));
-}
-
-/** break: onExit (if mid-step) + telemetry, then regroup. */
-function breakSquad(squad: SquadState, ctx: BrainCtx, outcome: string): void {
-    const strat = squad.stratKey !== null ? byKey(squad.stratKey) : null;
-    strat?.steps[squad.stepIndex]?.onExit?.(makeCtx(squad, ctx));
-    logTelemetry(squad, outcome);
-    regroupSquad(squad, ctx);
-}
-
-function regroupPass(squad: SquadState, ctx: BrainCtx): void {
-    if (squad.rescoreCd > 0) squad.rescoreCd--;
-    else squad.phase = "scoring";
-    void ctx;
-}
-
-function regroupSquad(squad: SquadState, ctx: BrainCtx): void {
-    squad.phase = "regroup";
-    squad.stratKey = null;
-    squad.stepIndex = 0;
-    squad.stepTick = 0;
-    squad.rescoreCd = ctx.cfg.rescoreInterval;
-}
-
-/** Dissolve: clear memberships, drop squad, log telemetry. */
-export function dissolve(squadId: number, outcome: string): void {
-    const squad = squads.get(squadId);
-    if (!squad) return;
-    for (const id of squad.members) {
-        const m = mobs.get(id);
-        if (m) m.squadId = -1;
-    }
-    squads.delete(squadId);
-    logTelemetry(squad, outcome);
 }

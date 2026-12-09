@@ -1,7 +1,6 @@
 /**
  * state.ts — ⭐ single source of truth (design/02). Bottom data layer.
  */
-
 export type Uuid = string;
 
 export type Vec3 = { x: number; y: number; z: number };
@@ -78,6 +77,7 @@ export interface PlayerState {
     group: number; // -1 = unclustered — inert in M1 (19)
     heldItem: string | null;
     knockbackRes: number; // 0..1 — M2 burst aim through hit knockback (03 L2)
+    lookDir: Vec3; // unit look vector — M4 enderman deterrence (07)
 }
 
 export interface TelemetryEntry {
@@ -86,15 +86,13 @@ export interface TelemetryEntry {
     outcome: string;
     durationTicks: number;
 }
-
 export const mobs = new Map<Uuid, MobState>();
 export const squads = new Map<number, SquadState>();
 export const players = new Map<Uuid, PlayerState>();
 export const telemetryLog: TelemetryEntry[] = [];
 export let tickCount = 0;
 
-let nextUid = 0;
-let nextSquadId = 0;
+let nextUid = 0, nextSquadId = 0;
 
 /** Clear everything — the state a fresh server boot has. */
 export function reset(): void {

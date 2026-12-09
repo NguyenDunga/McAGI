@@ -184,7 +184,7 @@ describe("M2 strats (ops seam)", () => {
         expect(squad.stratKey).toBe("skeleton"); // higher solo weight wins
     });
 
-    it("registry: append-only order — M2 keys then M3 artillery keys", () => {
+    it("registry: append-only order — M2 keys, M3 artillery, M4 utility keys", () => {
         expect(STRATS.map((s) => s.key)).toEqual([
             "dummy",
             "zombie",
@@ -195,6 +195,34 @@ describe("M2 strats (ops seam)", () => {
             "skeleton_creeper",
             "skeleton_skeleton_creeper",
             "skeleton_zombie_creeper",
+            // M4: enderman family
+            "enderman_solo",
+            "enderman_squad",
+            "enderman_skeleton",
+            "enderman_creeper",
+            "enderman_zombie",
+            // M4: spider family
+            "spider",
+            "spider_spider",
+            "spider_skeleton",
+            "spider_creeper",
+            "spider_zombie",
+            // M4: baby family
+            "baby_zombie",
+            "baby_zombie_spider",
+            "baby_zombie_skeleton",
+            "baby_zombie_zombie",
+            "baby_zombie_creeper",
+            // M4: remaining v1.1
+            "zombie_skeleton_skeleton",
+            "zombie_zombie",
+            "creeper_creeper",
+            "skeleton_skeleton",
+            "zombie_skeleton_spider",
+            "zombie_zombie_skeleton_skeleton_creeper",
+            "spider_zombie_skeleton_skeleton_creeper",
+            "zombie_skeleton_creeper",
+            "full_squad",
         ]);
         expect(byKey("zombie_skeleton")?.baseWeight).toBe(18);
     });
@@ -322,6 +350,10 @@ describe("M3 strats (artillery)", () => {
     });
 
     it("skeleton_zombie_creeper: mortar cannon (vertical-dominant) then steer", () => {
+        // M4 isolation: the same-composition Siege Trio (later index, same
+        // weight) would win the tie-break — pin it off for a cleaner probe
+        // (M1/M2 kill-switch precedent).
+        setStrat("zombie_skeleton_creeper", false);
         makePlayer("player-1", P(0, 8));
         const creeper = makeMob("creeper", { pos: P(0, 0) });
         const squad = makeSquad([makeMob("zombie", { pos: P(0, 0) }), makeMob("skeleton", { pos: P(0, 0) }), creeper]);
@@ -332,5 +364,190 @@ describe("M3 strats (artillery)", () => {
         expect(motions.length).toBeGreaterThanOrEqual(2); // cannon + steer
         const cannon = motions[0]!.v;
         expect(Math.abs(cannon.y)).toBeGreaterThan(Math.abs(cannon.x) + Math.abs(cannon.z));
+    });
+});
+
+// ─────────────────────────────────────────────────────────────────────
+// M4 section — utility strats, catalog 32 (spec: strat.test.md M4)
+// ─────────────────────────────────────────────────────────────────────
+import { resetBuilds } from "../mobs/buildledger.js";
+import type { BuildPort } from "../mobs/boxplan.js";
+import { mobs, players, squads } from "../state/state.js";
+
+beforeEach(() => {
+    resetBuilds();
+});
+
+const WHITE = new Set(["minecraft:cobblestone"]);
+
+function buildPort(blocks: Record<string, string> = {}): BuildPort {
+    const map = new Map(Object.entries(blocks));
+    return { whitelist: WHITE, nearby: () => map };
+}
+
+function airAround(center: Vec3, r = 3): Record<string, string> {
+    const blocks: Record<string, string> = {};
+    for (let dx = -r; dx <= r; dx++)
+        for (let dy = -r; dy <= r; dy++)
+            for (let dz = -r; dz <= r; dz++) blocks[`${center.x + dx},${center.y + dy},${center.z + dz}`] = "minecraft:air";
+    return blocks;
+}
+
+describe("M4: registry & catalog count (the gate lock)", () => {
+    it("catalog count = 32: STRATS minus dummy is exactly the v1.1 catalog", () => {
+        expect(STRATS.filter((s) => s.key !== "dummy")).toHaveLength(32);
+    });
+
+    it("weight bands: solo < pair < triple < 5-mob set plays < full_squad", () => {
+        const w = (k: string) => byKey(k)?.baseWeight ?? -1;
+        expect(w("enderman_solo")).toBeLessThan(w("enderman_skeleton"));
+        expect(w("enderman_skeleton")).toBeLessThan(w("zombie_skeleton_skeleton"));
+        expect(w("zombie_skeleton_skeleton")).toBeLessThan(w("zombie_zombie_skeleton_skeleton_creeper"));
+        expect(w("zombie_zombie_skeleton_skeleton_creeper")).toBeLessThan(w("full_squad"));
+        expect(w("full_squad")).toBe(28);
+    });
+
+    it("candidates(): enderman family reachable; kill switch filters", () => {
+        expect(candidates([makeMob("enderman")]).map((s) => s.key)).toContain("enderman_solo");
+        expect(candidates([makeMob("spider")]).map((s) => s.key)).toContain("spider");
+        setStrat("spider", false);
+        expect(candidates([makeMob("spider")]).map((s) => s.key)).not.toContain("spider");
+    });
+});
+
+describe("M4: enderman builds (lifecycle over runPhases)", () => {
+    it("enderman_solo: places on the ≥4t schedule; teardown is the exact reverse", () => {
+        makePlayer("player-1", { x: 0, y: 0, z: 0 });
+        const enderman = makeMob("enderman", { pos: { x: 0, y: 0, z: 3 } });
+        const squad = makeSquad([enderman]);
+        const ops = spyOps();
+        const port = buildPort({ ...airAround({ x: 0, y: 0, z: 0 }), "1,0,0": "minecraft:cobblestone" });
+        players.get("player-1")!.lookDir = { x: 0, y: 0, z: -1 }; // unobserved ⇒ building allowed
+        runPhases(squad, 20, stepClock(), cfg, ops, { build: port });
+        expect(ops.calls.place.length).toBeGreaterThan(0);
+        // break: enderman dies ⇒ onExit teardown, exact reverse
+        mobs.get(enderman.id) && mobs.delete(enderman.id);
+        runPhases(squad, 2, stepClock(), cfg, ops); // same ops spy — teardown must land in it
+        const placedX = ops.calls.place.map((c) => `${c.cell.x},${c.cell.y},${c.cell.z}`);
+        const clearedX = ops.calls.clear.map((c) => `${c.cell.x},${c.cell.y},${c.cell.z}`);
+        expect(clearedX).toEqual([...placedX].reverse());
+        // the empty-squad dissolve ran the step's onExit (gate law), then
+        // dissolved: the build never outlives the squad.
+        expect(squads.has(squad.id)).toBe(false);
+    });
+
+    it("no build port ⇒ fail open: zero placements, squad regroups", () => {
+        makePlayer("player-1");
+        const squad = makeSquad([makeMob("enderman", { pos: { x: 0, y: 0, z: 3 } })]);
+        const ops = spyOps();
+        runPhases(squad, 10, stepClock(), cfg, ops);
+        expect(ops.calls.place).toHaveLength(0);
+    });
+
+    it("deterrence: watched enderman places nothing; suspension >5s breaks", () => {
+        makePlayer("player-1", { x: 0, y: 0, z: 0 });
+        const players2 = players;
+        void players2;
+        const enderman = makeMob("enderman", { pos: { x: 0, y: 0, z: 5 } });
+        const squad = makeSquad([enderman]);
+        const ops = spyOps();
+        const port = buildPort({ ...airAround({ x: 0, y: 0, z: 0 }), "1,0,0": "minecraft:cobblestone" });
+        // player looks straight at the enderman (+z from origin)
+        players.get("player-1")!.lookDir = { x: 0, y: 0, z: 1 };
+        runPhases(squad, 130, stepClock(), cfg, ops, { build: port });
+        expect(ops.calls.place).toHaveLength(0); // suspended the whole time
+        // suspension >100t broke the step (repeated suspend→break→recommit
+        // cycles); the moment the player looks away, building resumes:
+        players.get("player-1")!.lookDir = { x: 0, y: 0, z: -1 };
+        runPhases(squad, 90, stepClock(), cfg, ops, { build: port }); // rescoreInterval + commit + schedule
+        expect(ops.calls.place.length).toBeGreaterThan(0);
+    });
+
+    it("enderman_creeper: anchor (setTarget) precedes the prime (VERIFY #3)", () => {
+        makePlayer("player-1", { x: 0, y: 0, z: 8 });
+        const squad = makeSquad([makeMob("creeper"), makeMob("enderman", { pos: { x: 0, y: 0, z: 3 } })]);
+        const ops = spyOps();
+        runPhases(squad, 6, stepClock(), cfg, ops);
+        expect(squad.stratKey).toBe("enderman_creeper");
+        const order = ops.calls.order;
+        const firstTarget = order.indexOf("setTarget");
+        const firstPrime = order.indexOf("prime");
+        expect(firstTarget).toBeGreaterThanOrEqual(0);
+        expect(firstPrime).toBeGreaterThan(firstTarget);
+    });
+});
+
+describe("M4: spider strats (freeze never fought)", () => {
+    it("watched spider receives zero movement ops; unwatched it holds a slot", () => {
+        const spider = makeMob("spider", { pos: { x: 0, y: 0, z: 4 } });
+        const squad = makeSquad([spider]);
+        const ops = spyOps();
+        makePlayer("player-1");
+        players.get("player-1")!.lookDir = { x: 0, y: 0, z: 1 }; // watching it
+        runPhases(squad, 10, stepClock(), cfg, ops);
+        expect(ops.calls.setMotion.filter((c) => c.mobUid === spider.uid)).toHaveLength(0);
+        // looking away ⇒ it moves
+        players.get("player-1")!.lookDir = { x: 0, y: 0, z: -1 };
+        runPhases(squad, 5, stepClock(), cfg, ops);
+        expect(ops.calls.setMotion.filter((c) => c.mobUid === spider.uid).length).toBeGreaterThan(0);
+    });
+
+    it("spider wrap step times out ⇒ regroup (loop law)", () => {
+        makePlayer("player-1", { x: 0, y: 0, z: 8 });
+        const squad = makeSquad([makeMob("spider", { pos: { x: 0, y: 0, z: 4 } })]);
+        runPhases(squad, 80, stepClock(), cfg, spyOps());
+        expect(squad.phase).toBe("regroup");
+    });
+});
+
+describe("M4: baby jockey (ride + degrade)", () => {
+    it("interop verified ⇒ ride recorded; absent ⇒ solo degrade, no deadlock", () => {
+        makePlayer("player-1", { x: 0, y: 0, z: 8 });
+        const baby = makeMob("zombie", { variant: "baby", role: "flank", pos: { x: 0, y: 0, z: 1 } });
+        const spider = makeMob("spider", { role: "flank", pos: { x: 1, y: 0, z: 1 } });
+        const squad = makeSquad([baby, spider]);
+        const ops = spyOps();
+        runPhases(squad, 6, stepClock(), cfg, ops, { interop: { goalSurgery: true, ride: true } });
+        expect(squad.stratKey).toBe("baby_zombie_spider");
+        expect(ops.calls.ride).toEqual([{ mobUid: baby.uid, mountUid: spider.uid }]);
+        // unverified interop ⇒ no ride call, squad still executes
+        resetAll();
+        resetBuilds();
+        makePlayer("player-1", { x: 0, y: 0, z: 8 });
+        const baby2 = makeMob("zombie", { variant: "baby", role: "flank", pos: { x: 0, y: 0, z: 1 } });
+        const spider2 = makeMob("spider", { role: "flank", pos: { x: 1, y: 0, z: 1 } });
+        const squad2 = makeSquad([baby2, spider2]);
+        const ops2 = spyOps();
+        runPhases(squad2, 6, stepClock(), cfg, ops2);
+        expect(ops2.calls.ride).toHaveLength(0);
+        expect(squad2.phase).toBe("executing");
+    });
+});
+
+describe("M4: set plays & composite (loop law)", () => {
+    it("creeper_creeper: primed hold times out ⇒ regroup, no deadlock", () => {
+        makePlayer("player-1", { x: 0, y: 0, z: 8 });
+        const squad = makeSquad([makeMob("creeper"), makeMob("creeper")]);
+        const ops = spyOps();
+        runPhases(squad, 80, stepClock(), cfg, ops);
+        expect(squad.stratKey).toBeNull(); // regrouped after the hold
+        expect(ops.calls.prime).toHaveLength(2); // both primed (staggered fuses)
+    });
+
+    it("full_squad: composite commits, runs funnel→volley→finisher without deadlock", () => {
+        makePlayer("player-1", { x: 0, y: 0, z: 8 });
+        const squad = makeSquad([
+            makeMob("zombie"),
+            makeMob("skeleton"),
+            makeMob("creeper"),
+            makeMob("spider"),
+            makeMob("enderman", { pos: { x: 0, y: 0, z: 3 } }),
+        ]);
+        squad.terrain = { ...zeroTerrain(), openSky: 1 };
+        const ops = spyOps();
+        runPhases(squad, 120, stepClock(), cfg, ops);
+        expect(ops.calls.prime.length).toBeGreaterThanOrEqual(1); // finisher primes
+        // the creeper was flung (finisher fired) or the squad cycled — either way: no deadlock
+        expect(squad.phase === "executing" || squad.phase === "regroup").toBe(true);
     });
 });

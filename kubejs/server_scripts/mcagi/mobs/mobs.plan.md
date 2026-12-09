@@ -231,3 +231,20 @@ probe within 16, the player pos/hitbox, and the enderman pos.
 - [ ] Whitelist is an injected input — grep: no hardcoded block list in the
       folder (tag wins, datapack-safe).
 - [ ] Size rule green; mobs never import each other.
+
+## M4 implementation notes (landed)
+
+- **`routePyramid` stops one block short** of the destination — the
+  destination cell is the player's; placing inside a hitbox is forbidden,
+  so the corridor ends adjacent.
+- **Unreachable cells are skipped, not fatal:** `materialize` drops a cell
+  that is >4 from the enderman and unchained (a hole beats no box); an empty
+  result is still `null` ⇒ caller degrades. Whitelist ∩ present-within-16,
+  air-only adds, and the build-order monotonicity law are unchanged.
+- **Build ledger owner meta:** `startBuild(uid, cells, {type, squadId})` —
+  the teardown fallback key when the builder dies mid-build (`onExit` member
+  lookup fails; `findBuildUid` by squad+type still reverses exactly).
+- **Files landed:** `boxgen.ts`, `boxplan.ts`, `buildledger.ts`,
+  `buildrun.ts` (+`buildrun.md`), `enderman.ts`, `spider.ts`,
+  `zombie.ts` raider profile; `BEHAVIORS` order zombie → skeleton → creeper
+  → spider → enderman (append-only).

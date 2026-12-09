@@ -34,10 +34,13 @@ afterEach(() => {
     resetAll();
 });
 
-// M2 isolation: the probe strats here predate the real catalog — the M2
-// keys out-weight them, so this M1 suite runs against a dummy-only registry.
+// M4 isolation: the probe strats here predate the real catalog — real strats
+// out-weight them (M2 precedent, extended to the 32-key registry), so this
+// M1 suite runs against a dummy-only registry.
 beforeEach(() => {
-    for (const k of ["zombie", "skeleton", "zombie_skeleton"]) setStrat(k, false);
+    for (const s of STRATS) {
+        if (s.key !== "dummy") setStrat(s.key, false);
+    }
 });
 
 function spyStrat(key: string, steps: StratDef["steps"]): StratDef {

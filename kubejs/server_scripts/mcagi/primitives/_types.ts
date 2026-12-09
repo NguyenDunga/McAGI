@@ -25,6 +25,12 @@ export interface EntityOps {
     defuse(mobUid: number): void;
     /** L5 — charged blast (NBT powered; fail-open write). M3. */
     charge(mobUid: number, on: boolean): void;
+    /** M4 — enderman setBlock under 07 plausibility (add-only, air→block). */
+    place(mobUid: number, cell: Vec3, block: string): void;
+    /** M4 — teardown clear, limited to the plan's own cells (07). */
+    clear(mobUid: number, cell: Vec3): void;
+    /** M4 — jockey mount (vanilla spider-jockey form; VERIFY #7). */
+    ride(mobUid: number, mountUid: number): void;
 }
 
 /** No-op ops — M1-test parity and headless defaults. */
@@ -37,6 +43,9 @@ export const NULL_OPS: EntityOps = {
     prime: () => {},
     defuse: () => {},
     charge: () => {},
+    place: () => {},
+    clear: () => {},
+    ride: () => {},
 };
 
 /** Flight-model constants (drag/gravity). Fitted once (VERIFY #4);

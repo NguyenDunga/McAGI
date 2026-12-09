@@ -17,6 +17,10 @@ export interface Config {
     rescanInterval: number; // 40
     maxNudgeSpeed: number; // 0.15 b/t
     predictWindow: number; // 40
+    jumpPower: number; // 0.42 — L4 on-demand jump (09)
+    stuckTicks: number; // 6 — stuck-break FSM divergence window (09)
+    obstacleScanDepth: number; // 2 — parkour probe depth (09)
+    slotTolerance: number; // 0.5 b — orbit-slot arrival tolerance (09)
     strats: Record<string, boolean>;
 }
 
@@ -33,6 +37,10 @@ const DEFAULTS: Config = {
     rescanInterval: 40,
     maxNudgeSpeed: 0.15,
     predictWindow: 40,
+    jumpPower: 0.42,
+    stuckTicks: 6,
+    obstacleScanDepth: 2,
+    slotTolerance: 0.5,
     strats: {},
 };
 
@@ -62,6 +70,10 @@ const NUMERIC_KEYS = [
     "rescanInterval",
     "maxNudgeSpeed",
     "predictWindow",
+    "jumpPower",
+    "stuckTicks",
+    "obstacleScanDepth",
+    "slotTolerance",
 ] as const;
 
 /** Typed + validated. Unknown key / bad value ⇒ false, config untouched. */
