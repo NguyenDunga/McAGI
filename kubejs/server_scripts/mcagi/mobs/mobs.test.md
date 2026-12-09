@@ -51,3 +51,22 @@ Pure helpers over harness fixtures; no game imports. Maps 1:1 to `it(...)`.
   right preference roles (`["shield","any"]` / `["range"]`).
 - `behaviorFor("creeper")` ⇒ null (M3 — not registered yet).
 - `BEHAVIORS` order stable (append-only contract).
+
+## M3 section — creeper (WP3)
+
+**Registry** (the M2 case `behaviorFor("creeper") ⇒ null` is *struck* in the
+same change — it was a dated placeholder, not a law)
+
+- `behaviorFor("creeper")` round-trips with `roles: ["demo"]`.
+- `BEHAVIORS` order: creeper appended after zombie/skeleton (append-only).
+
+**Hesitation quirk (pure predicate)**
+
+- `hesitationRoll(tier, roll)`: false for tiers 3–5 at any roll; tiers 1–2
+  true iff `roll < 0.2`; boundary `roll === 0.2` false; deterministic.
+
+**Inert law (structural)**
+
+- Source-level assertion (read the file): `mobs/creeper.ts` imports nothing
+  from `primitives/motion.js` and exports no function returning a `Vec3`
+  velocity — the inert rule as a test, not just a review habit.

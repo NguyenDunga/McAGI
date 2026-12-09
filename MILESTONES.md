@@ -14,7 +14,7 @@ settled decisions. Update at every milestone boundary and gate result.
 
 ```
 design v1.2 ─► M0 proof ─► M1 brain core ─► M2 soft-command ─► M3 artillery
-  (✅ specs)     (✅ closed)   (🔶 code-done)    (🔶 open)         (⬜)
+  (✅ specs)     (✅ closed)   (🔶 code-done)    (🔶 open)         (🔶 plans)
                                                        │
      release ◄── M5 polish ◄── M4.5 siege ◄── M4 utility ◄┘
 ```
@@ -65,13 +65,16 @@ triple-volley gate built, unfired until adaptation (M5).
 **Gates:** [ ] build [ ] tests [ ] perf gate measured → hatch decision here
 [ ] OUTLINE ops-seam line.
 
-### M3 — Artillery strats — ⬜
+### M3 — Artillery strats — 🔶 opened (plans landed)
 
 L5 fuse (`setSwellDir` + NBT `Fuse`/`powered`, tier ≥4 charge — M0-proven);
 real terrain scan (≤40 spot probes, TerrainBonus leaves zero); fling solver
 goes live (`busy` in flight). Strats: `creeper`, `zombie_creeper`
 (launch/trapdoor), `skeleton_creeper` (airburst/line-clear),
 `skeleton_skeleton_creeper`, `skeleton_zombie_creeper` (mortar).
+**Plans:** file-level pairs landed — `primitives/fuse.plan.md`+`fuse.test.md`,
+`terrain/terrain.plan.md`+`terrain.test.md` (new folder), M3 sections in
+`mobs/` and `strat/` pairs.
 **Gates:** build/tests · arena launches observed (±2t arrival) · scan ≤ budget.
 
 ### M4 — Utility strats — ⬜
@@ -138,6 +141,15 @@ down · two-client pass · build/test green · packaged instance boots clean.
   `StepCtx.ops`), primitives (solver + burst + rotation + motion + aggro),
   mobs (zombie lane, skeleton burst brain), strats `zombie` / `skeleton` /
   `zombie_skeleton`, `PlayerState.knockbackRes`, tech-cd decay in tick.
+- **M3 opened — plans landed.** File-level pairs, M1/M2 style: WP1
+  `primitives/fuse.plan.md`+`fuse.test.md` (the M3-only contract change:
+  `EntityOps` grows `prime`/`defuse`/`charge`; `strikeDelay`/`remainingFuse`
+  timing math); WP2 new `terrain/` module (≤40-probe budget, injected
+  `TerrainProbe`); WP3 M3 section in `mobs/` pair (inert law by construction);
+  WP4 M3 section in `strat/` pair (five artillery keys, registry append-only,
+  solo < pair < triple). VERIFY #3 AI-gate caveat encoded as a strat-order
+  law + prime-after-anchor test lock. Harness: L5 `spyOps` + counting
+  `fakeProbe` (land with WP1/WP2).
   Review find encoded in `strat.plan.md`: repeating beats live in ONE looping
   step (a never-completing step starves everything behind it).
   Perf gate still 🚧 (arena, T1/T2 blocked on typings refresh).

@@ -105,3 +105,32 @@ when they land, M4).
 - [ ] `volleyPlan` is the single volley brain — both strats share it;
       burst state lives only here (reviewer can't find volley math anywhere else).
 - [ ] Registry shape real: `behaviorFor("zombie")` round-trips; unknown ⇒ null.
+
+---
+
+# M3 section — creeper behavior (WP3)
+
+**Specs:** `mobs/creeper.md`, `design/06`, `design/03` L4/L5. **Depends on:**
+M3 WP1 (fuse seam). Appends to `BEHAVIORS` — append-only contract.
+
+## `mobs/creeper.ts`
+
+- `creeperBehavior: MobBehavior` — `type: "creeper"`, `roles: ["demo"]`.
+  No `onLock`/`onStep` in M3 (strats drive the ops; registry shape is real).
+- **Inert law by construction:** the file imports nothing from
+  `primitives/motion.js` and exports no velocity helpers — a creeper motion
+  API here would violate 03 L4's creeper exemption. Enforced by grep at
+  review *and* by a source-level test (`mobs.test.md` M3).
+- `hesitationRoll(tier, roll): boolean` — pure predicate for the tier ≤2,
+  20% pending-fling re-plan (creeper.md quirk). The `Quirk` wiring itself is
+  M5 (adaptation); M3 lands predicate + registry entry only.
+- **`busy` in flight** is launcher-side choreography, not mob-side: the
+  striking strat sets `busy = true` at strike; landing/explosion clears it
+  (main.ts/arena wiring). Pure layer's only stake: a fling is never applied
+  to a creeper another launcher already has in flight (WP4 strat guard).
+
+## Acceptance (M3)
+
+- [ ] `behaviorFor("creeper")` round-trips with `roles: ["demo"]`.
+- [ ] No motion imports in creeper.ts (grep + structural test).
+- [ ] Size rule green; mobs never import each other.

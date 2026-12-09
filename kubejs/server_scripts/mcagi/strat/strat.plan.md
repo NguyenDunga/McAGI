@@ -60,3 +60,80 @@ off (real strats out-weight the probes by design).
 - [x] Registry append-only; weights ordered (pair > solo > dummy).
 - [x] Every step: advance OR break OR timeout — no deadlock (loop law above).
 - [x] Steps touch the world only via `ctx.ops` (grep: no entity access).
+
+---
+
+# M3 section — artillery strats (WP4)
+
+**Specs:** `strat/creeper.md`, `strat/zombie_creeper.md`,
+`strat/skeleton_creeper.md`, `strat/skeleton_skeleton_creeper.md`,
+`strat/skeleton_zombie_creeper.md`, `design/05`. **Depends on:** M3 WP1
+(fuse seam + `strikeDelay`), WP2 (terrain), WP3 (creeper behavior).
+
+## File split
+
+```
+strat/
+  creeper.ts                        — solo Lurker
+  zombie_creeper.ts                 — pair Launcher/Trapdoor (+ chooseVariant)
+  skeleton_creeper.ts               — pair Airburst/Line-clear
+  skeleton_skeleton_creeper.ts      — triple Double Boost Bomb
+  skeleton_zombie_creeper.ts        — triple Air Bomb (mortar)
+  index.ts                          — registry append
+```
+
+## Registry
+
+Append-only order (index = tie-break, never reorder): `… zombie_skeleton,
+creeper, zombie_creeper, skeleton_creeper, skeleton_skeleton_creeper,
+skeleton_zombie_creeper`. Weights (arena-tuned later; ordering is the point):
+`creeper` 13 · `zombie_creeper` 20 · `skeleton_creeper` 20 ·
+`skeleton_skeleton_creeper` 22 · `skeleton_zombie_creeper` 22 — solo < pair <
+triple. Kill switches: `config.strats[<key>]` — no config change (`
+isStratEnabled` is fail-open on unknown keys).
+
+## Per-strat shape (loop law: every step advances OR breaks OR times out)
+
+- **`creeper`** (solo, `['demo']`): `stalk` — L1 re-inject via `l1Due` each
+  phase; advance at dist ≤ 2.5 (cornered). `hold` — run false,
+  `timeoutMult: 2`; vanilla hiss/detonate does the kill; timeout → regroup.
+  **Never calls `prime`** — solo relies on vanilla swell (the boring-death
+  fallback, allowed only where nothing better is executable).
+- **`zombie_creeper`** (pair, `['shield','demo']`): pure
+  `chooseVariant(terrain): "trapdoor" | "launch"` (`lavaNear > 0 ||
+  ledgeNear > 0` ⇒ trapdoor). `prime` (onEnter `ops.prime(creeper, 30)`;
+  advance) → `strike` (schedule = `strikeDelay(30, flightTicks)` from
+  `stepTick`; `solveFling(creeper.pos → predicted player pos,
+  remainingFuse)` ⇒ `ops.setMotion(creeperUid, v)`; trapdoor aims under the
+  player's feet). Break: creeper gone pre-detonation.
+- **`skeleton_creeper`** (pair, `['range','demo']`): `pin` (reuses
+  `volleyPlan` from mobs/skeleton.ts — strats may import pure mob helpers) →
+  `prime` (40) → `airburst` (arrow-strike: `ops.shootArrow` at the creeper +
+  fling to `predictPos(target, flight)`) · `lineClear` branch when
+  `terrain.coverInLane > 0` (fling aimed at the lane block). Break: creeper
+  dies pre-detonation.
+- **`skeleton_skeleton_creeper`** (triple, `['range','range','demo']`):
+  `prime` (50) → `boost1` (A arrow-strike, low arc at current predicted pos)
+  → `boost2` (B arrow-strikes the *flying* creeper — re-solve to the *new*
+  predicted pos; skip if A's fling already landed) → `suppress` (staggered
+  volleys via `crossfireOffset`). Break: creeper dies pre-first-strike or
+  both skeletons die.
+- **`skeleton_zombie_creeper`** (triple, `['range','shield','demo']`):
+  `prime` (45) → `cannon` (zombie melee-strike; mortar profile = short
+  `strikeDelay` window + high-`v_y` solve; `solveFling`'s clamp keeps physics
+  honest) → `steer` (skeleton arrow-strike horizontal nudge onto predicted
+  pos) → `pressure` (range volleys; re-pop if dodged). `coverInLane` ⇒
+  mortar aims at the cover block. Break: creeper dies pre-detonation or
+  zombie dies pre-pop.
+
+**Two M3 laws:** every priming step runs **after** the squad's L1 anchor is
+on (VERIFY #3 AI-gate caveat — prime-with-no-player-near defuses via vanilla
+AI); every fling step consumes `remainingFuse` at strike time, never the
+declared fuse.
+
+## Acceptance (M3)
+
+- [ ] Registry append-only; weights ordered solo < pair < triple.
+- [ ] Every step: advance OR break OR timeout — no deadlock (loop law).
+- [ ] Steps touch the world only via `ctx.ops` (grep: no entity access).
+- [ ] Prime-after-anchor ordering provable in `strat.test.ts` (ops log).

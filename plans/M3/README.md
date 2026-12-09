@@ -9,6 +9,11 @@ Status ledger: `MILESTONES.md` (root).
 `primitives/motion.ts`). Artillery strats execute through the same `EntityOps`
 seam — nothing new is invented here except L5 and terrain.
 
+**Plans landed (M3 opened):** `primitives/fuse.plan.md` + `fuse.test.md` (WP1),
+`terrain/terrain.plan.md` + `terrain.test.md` (WP2), M3 sections appended to
+the `mobs/` and `strat/` plan/test pairs (WP3/WP4). Harness changes (L5
+`spyOps`, counting `fakeProbe`) land with WP1/WP2.
+
 ## Work packages (order & dependencies)
 
 | WP | Module | Plan doc (at WP start) | Delivers |
