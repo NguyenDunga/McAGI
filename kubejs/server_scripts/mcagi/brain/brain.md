@@ -22,7 +22,7 @@ Strat `required` is an ordered role list; members claim by type preference
 (zombie→shield, baby zombie→flank/raider, skeleton→range, creeper→demo,
 spider→flank, enderman→utility), nearest-first. Missing optional slot → step
 skipped; missing required member → strat not a candidate. The engagement map
-(19) then deals *which player* each member presses: range/demo → focus;
+(19) then deals _which player_ each member presses: range/demo → focus;
 shield/flank → spread across the group when the squad ≥ `splitMinSquad`;
 pins release on assignee death/outrange.
 
@@ -30,10 +30,11 @@ pins release on assignee death/outrange.
 
 `baseWeight + terrain bonuses (lavaNear +3, ledgeNear +2, coverInLane +2,
 openSky +1, enclosed +2, crowd +1×min(crowd,3)) + sync +2 + spectacle +2
-+ group terms (GroupBonus, 19: pincer/crossfireValue/splitValue +2,
-boxCoverageGap −2) − whiff (airborne/in-water −3, long-cooldown members −2 each)`.
+
+- group terms (GroupBonus, 19: pincer/crossfireValue/splitValue +2,
+  boxCoverageGap −2) − whiff (airborne/in-water −3, long-cooldown members −2 each)`.
 Deterministic tie-break: highest registry index. M5 telemetry decays `baseWeight`
-of strats producing boring deaths.
+  of strats producing boring deaths.
 
 ## Reactive re-scoring (`design/10-adaptation.md`)
 

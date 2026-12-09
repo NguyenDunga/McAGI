@@ -2,22 +2,26 @@
 
 Paired plan/test docs for M1 (`design/08`: state + config + `/mcagi`, tick
 stagger, squad detection/ids/cap, commit loop with one dummy strat, vitest).
+**Each pair lives beside its module code** —
+`kubejs/server_scripts/mcagi/<module>/<module>.plan.md` + `<module>.test.md`
+(+ `<module>.test.ts`). This README is the milestone index only.
 
-| Plan             | Module                              | Test doc         | Lands as                    |
-| ---------------- | ----------------------------------- | ---------------- | --------------------------- |
-| `state.plan.md`  | `state.ts` + `strat/_types.ts`      | `state.test.md`  | `tests/state.test.ts`       |
-| `config.plan.md` | `config.ts`                         | `config.test.md` | `tests/config.test.ts`      |
-| `strat.plan.md`  | `strat/index.ts` + `strat/dummy.ts` | `strat.test.md`  | `tests/strat.test.ts`       |
-| `brain.plan.md`  | `brain/` (split folder)             | `brain.test.md`  | `tests/commit-loop.test.ts` |
-| `tick.plan.md`   | `tick.ts`                           | `tick.test.md`   | `tests/tick.test.ts`        |
-| `main.plan.md`   | `main.ts`                           | `main.test.md`   | arena run (no vitest)       |
+| Module folder | Code                                     | Test doc → suite                       |
+| ------------- | ---------------------------------------- | -------------------------------------- |
+| `state/`      | `state.ts` + `../strat/_types.ts`        | `state.test.md` → `state.test.ts`      |
+| `config/`     | `config.ts`                              | `config.test.md` → `config.test.ts`    |
+| `strat/`      | `index.ts` + `dummy.ts`                  | `strat.test.md` → `strat.test.ts`      |
+| `brain/`      | `index/detect/roles/scoring/loop/ctx.ts` | `brain.test.md` → `brain.test.ts`      |
+| `tick/`       | `tick.ts`                                | `tick.test.md` → `tick.test.ts`        |
+| `main/`       | `main.ts` (pending typings)              | `main.test.md` → arena run (no vitest) |
 
 ## Rules binding every plan
 
 - **Purity:** `main.ts` is the only KubeJS importer; everything else is pure
   functions over injected state → vitest runs without a server.
-- **Size:** files ≤120 lines, functions ≤60 lines (`scripts/check-limits.mjs`,
-  runs on `npm run build` / `dev`).
+- **Size limits:** files ≤120 lines, functions ≤60 lines (`scripts/check-limits.mjs`,
+  runs on `npm run build` / `dev`). Writing conventions for source, type
+  modules, tests, and plan docs: **`CONVENTIONS.md`** (repo root).
 - **Types:** `design/11` canon + placement table; no cycles — `state.ts`
   imports nothing from brain layers.
 - **Out of M1:** L1–L5 primitives, movement, adaptation, engagement map (19;

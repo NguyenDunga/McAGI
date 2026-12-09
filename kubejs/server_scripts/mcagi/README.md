@@ -1,20 +1,26 @@
 # kubejs/server_scripts/mcagi/ — Design Summary
 
-The brain proper. Top-level modules own runtime wiring and state; the strategy
-and execution layers live in `primitives/`, `movement/`, `adaptation/`,
-`strat/`, and `mobs/` (see their README.md files).
+The brain proper. **Each module is a self-contained folder** holding its code,
+its test suite (`*.test.ts`), and its plan pair (`*.plan.md` / `*.test.md`)
+beside the spec `.md` — see `CONVENTIONS.md` (repo root).
 
 ## Module map
 
-| File | Owns | Spec |
-|---|---|---|
-| `main.ts` | Event wiring: ServerTickEvent, entity join/leave/death, player join/quit, `/mcagi` chat commands | 01 |
-| `state.ts` | ⭐ Single source of truth — all mutable state declared exactly once, here | 02 |
-| `config.ts` | Knobs + tier presets 1–5 + per-strat kill switches | 02 |
-| `tick.ts` | Phase-stagger scheduler (`phase = uid % 4`) | 01 |
-| `brain.ts` | Squad detection → role assignment → scoring → commit loop | 04 |
-| `movement/` | Movement catalog: locomotion, orbit, parkour, climb, path policies, guards — the caller layer for the mob base | 09 |
-| `adaptation/` | Observe → decaying tags → PlayerBonus → reactive quirks (duels, cover assist) | 10 |
+| Folder        | Owns                                                                                             | Spec |
+| ------------- | ------------------------------------------------------------------------------------------------ | ---- |
+| `main/`       | Event wiring: ServerTickEvent, entity join/leave/death, player join/quit, `/mcagi` chat commands | 01   |
+| `state/`      | ⭐ Single source of truth — all mutable state declared exactly once, here                        | 02   |
+| `config/`     | Knobs + tier presets 1–5 + per-strat kill switches                                               | 02   |
+| `tick/`       | Phase-stagger scheduler (`phase = uid % 4`)                                                      | 01   |
+| `brain/`      | Squad detection → role assignment → scoring → commit loop                                        | 04   |
+| `strat/`      | Strategy registry + one file per composition key                                                 | 05   |
+| `mobs/`       | Per-mob behavior modules                                                                         | 06   |
+| `movement/`   | Movement catalog: locomotion, orbit, parkour, climb, path policies, guards                       | 09   |
+| `adaptation/` | Observe → decaying tags → PlayerBonus → reactive quirks                                          | 10   |
+| `primitives/` | L1–L5 typed lever modules                                                                        | 03   |
+
+Shared test fixtures live in `tests/harness.ts` (repo root) — every suite
+imports them; no suite grows bespoke fixtures.
 
 ## State model (`state.ts`)
 

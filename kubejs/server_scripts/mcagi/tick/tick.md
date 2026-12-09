@@ -8,10 +8,10 @@ mobs' work in a single tick.
 Every registered mob carries `phase = uid % 4`. On ServerTickEvent (post), only
 phase `tick % 4` runs that tick.
 
-- **L1 pass** — runs *every* tick for all mobs of executing squads whose
+- **L1 pass** — runs _every_ tick for all mobs of executing squads whose
   reaction-latency gate allows (tier-scaled `reactionTicks`).
 - **Brain pass** — phase group only: per-squad step execution for squads whose
-  *leader* is in the current phase.
+  _leader_ is in the current phase.
 - **Rescore clock** — per-squad `rescoreCd` decremented in the leader's phase;
   on zero → SCORING pass. All heavy work (terrain scans, scoring) happens here,
   never in the per-tick path.
