@@ -1,0 +1,25 @@
+{
+    "//": "Bundle emit config: tsc lowers EVERYTHING to ES5 var-code (the pinned Rhino fork mis-handles const/let in event-handler loop bodies — 'redeclaration of var' at runtime, proven live 2025-12-09). esbuild then only concatenates. See scripts/bundle-server.mjs.",
+    "extends": "../tsconfig.json",
+    "compilerOptions": {
+        "noEmit": false,
+        "target": "ES5",
+        "module": "ES2015",
+        "moduleResolution": "Node10",
+        "outDir": "../.tmp-bundle",
+        "rootDir": "../kubejs/server_scripts/mcagi",
+        "declaration": false,
+        "sourceMap": false,
+        "removeComments": true,
+        "verbatimModuleSyntax": false,
+        "isolatedModules": false,
+        "importsNotUsedAsValues": "remove"
+    },
+    "include": [
+        "../kubejs/server_scripts/mcagi/**/*.ts",
+        "../.client/.probe/@package/**/*.d.ts",
+        "../.client/.probe/@side-only/**/*.d.ts",
+        "../.client/.probe/@special/**/*.d.ts"
+    ],
+    "exclude": ["../kubejs/**/*.test.ts"]
+}

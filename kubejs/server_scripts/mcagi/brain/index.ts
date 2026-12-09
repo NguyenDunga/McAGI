@@ -18,7 +18,9 @@ export { tickSquad, dissolve, type BrainCtx } from "./loop.js";
 /** One brain phase for all squads whose leader is in `phase` (uid % 4). */
 export function runBrainPass(phase: number, tick: number, cfg: Config, ops?: EntityOps): void {
     if (!cfg.enabled) return sweepDisabled(ops);
-    for (const squad of squads.values()) {
+    const squadList: SquadState[] = [];
+    squads.forEach((squad) => squadList.push(squad)); // no iterator protocol (Rhino)
+    for (const squad of squadList) {
         if (leaderPhase(squad) === phase) tickSquad(squad.id, brainCtx(tick, cfg, ops));
     }
 }
@@ -39,9 +41,13 @@ export function tickOneSquad(
 /** enabled=false sweep (14): tear down in-flight builds (M4 gate law —
  * nothing outlives the kill switch), dissolve all squads, clear busy. */
 export function sweepDisabled(ops?: EntityOps): void {
-    for (const id of [...squads.keys()]) teardownSquadBuild(ops ?? NULL_OPS, id);
-    for (const id of [...squads.keys()]) dissolve(id, "disabled");
-    for (const m of mobs.values()) m.busy = false;
+    const ids: number[] = [];
+    squads.forEach((_squad, id) => ids.push(id)); // snapshot — no iterator protocol (Rhino)
+    for (const id of ids) teardownSquadBuild(ops ?? NULL_OPS, id);
+    for (const id of ids) dissolve(id, "disabled");
+    mobs.forEach((m) => {
+        m.busy = false;
+    });
 }
 
 export function rescanIfDue(tick: number, cfg: Config): void {

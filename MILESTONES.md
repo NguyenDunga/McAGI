@@ -50,11 +50,22 @@ replacements pass (#16); baby+jockey (#7); carried-block round-trip (#13).
 #6 collision (drift-cancel primary) · #8/#9/#10/#11/#15 (M3/M4) ·
 #17/#18 two-client (M5).
 
-### M1 — Brain core — 🔶 code-complete, arena pending
+### M1 — Brain core — ✅ arena-verified (2025-12-09)
 
 Commit loop, dead-code-free by construction: `state/`, `config/`, `strat/`,
-`brain/`, `tick/` — 56 tests green, build clean.
-**Gates:** [x] build [x] tests [ ] `main/` 🚧 (T2) [ ] arena (T1).
+`brain/`, `tick/` — tests green, build clean. `main/` wiring landed
+(`main.ts` + `registry/world/ops/commands` split) and deploys via
+`npm run bundle` (tsc ES5 lowering → esbuild concat) into
+`.server/kubejs/server_scripts/mcagi.js` — ProbeJS is typings-only.
+Live arena (`.server/arena-run.mjs`): inject → 12 mobs → 2 squads of 6 →
+leader squash → re-election (uid0→uid1) → full `/mcagi` plan (dump/tier/
+config-validated/strat killswitch/reload) — 22 command echoes, zero handler
+errors. Rhino runtime constraints proven + encoded (strict mode, no spread,
+no iterator protocol in bundles — `Map.forEach` materialization, see
+`scripts/tsconfig.bundle.json`).
+**Gates:** [x] build [x] tests (214/214) [x] `main/` (T2) [x] arena (T1).
+Residue: `PlayerEvents.loggedIn` needs a human (arena injects state-only);
+`sendSystemMessage` broadcast unproven (console echo is the floor, design/14).
 
 ### M2 — Soft-command strats — 🔶 in progress
 

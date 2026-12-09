@@ -33,7 +33,7 @@ export function canClaim(mob: MobState, role: Role): boolean {
  * ties broken by uid (deterministic stand-in for nearest-first).
  */
 export function bindRoles(memberMobs: MobState[], required: Role[]): boolean {
-    const byUid = [...memberMobs].sort((a, b) => a.uid - b.uid);
+    const byUid = memberMobs.slice().sort((a, b) => a.uid - b.uid);
     const taken = new Set<MobState>();
     for (const role of required) {
         const pool = byUid.filter((m) => !taken.has(m) && canClaim(m, role));

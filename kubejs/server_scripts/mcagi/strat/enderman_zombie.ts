@@ -23,34 +23,34 @@ export const endermanZombie: StratDef = {
             name: "tomb",
             required: ["utility", "shield"],
             onEnter: (ctx) => {
-                const e = ctx.member("utility");
+                const ent = ctx.member("utility");
                 const z = ctx.member("shield");
                 if (z) lockOnPlayer(ctx.ops, z, ctx.target.id);
-                if (!e) return;
-                lockTarget(ctx.ops, e.uid, ctx.target.id);
+                if (!ent) return;
+                lockTarget(ctx.ops, ent.uid, ctx.target.id);
                 if (!ctx.build) return;
                 // open side = the direction the anvil pushes INTO (toward open space)
-                const cells = planBox("wall", ctx.target.pos, e.pos, ctx.build, [[z && z.pos.x > ctx.target.pos.x ? -1 : 1, 0]]);
-                if (cells) startBuild(e.uid, schedule(cells, ctx.tick), { type: "enderman", squadId: ctx.squad.id });
+                const cells = planBox("wall", ctx.target.pos, ent.pos, ctx.build, [[z && z.pos.x > ctx.target.pos.x ? -1 : 1, 0]]);
+                if (cells) startBuild(ent.uid, schedule(cells, ctx.tick), { type: "enderman", squadId: ctx.squad.id });
             },
             run: (ctx) => {
-                const e = ctx.member("utility");
+                const ent = ctx.member("utility");
                 const z = ctx.member("shield");
-                if (!e || !z) return true;
-                buildPhase(ctx.ops, e, ctx.target, ctx.tick);
+                if (!ent || !z) return true;
+                buildPhase(ctx.ops, ent, ctx.target, ctx.tick);
                 const lane = laneBlockPoint(ctx.target.pos, z.pos, 0.35);
                 ctx.ops.setMotion(z.uid, slideVel(z.pos, lane, cfg.maxNudgeSpeed));
                 return false; // loops until timeout (loop law)
             },
             isBroken: (ctx) => {
-                const e = ctx.member("utility");
-                return ctx.member("shield") === null || (e !== null && suspendBroken(e.uid));
+                const ent = ctx.member("utility");
+                return ctx.member("shield") === null || (ent !== null && suspendBroken(ent.uid));
             },
             onExit: (ctx) => {
-                const e = ctx.member("utility");
-                if (e) {
-                    teardown(ctx.ops, e.uid);
-                    dropBuild(e.uid);
+                const ent = ctx.member("utility");
+                if (ent) {
+                    teardown(ctx.ops, ent.uid);
+                    dropBuild(ent.uid);
                 } else teardownSquadBuild(ctx.ops, ctx.squad.id); // dead builder still reverses
             },
         },

@@ -109,11 +109,13 @@ export function candidates(members: MobState[]): StratDef[] {
     return STRATS.filter((s) => {
         if (!isEnabled(s)) return false;
         if (!compositionFits(s.key, members)) return false;
+        let shortfall = false;
         const need = new Map<Role, number>();
         for (const r of s.required) need.set(r, (need.get(r) ?? 0) + 1);
-        for (const [role, n] of need) {
-            if ((have.get(role) ?? 0) < n) return false;
-        }
+        need.forEach((n, role) => {
+            if ((have.get(role) ?? 0) < n) shortfall = true;
+        }); // no iterator protocol (Rhino)
+        if (shortfall) return false;
         return true;
     });
 }

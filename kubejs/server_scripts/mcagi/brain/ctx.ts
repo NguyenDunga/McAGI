@@ -32,7 +32,8 @@ export function makeCtx(squad: SquadState, ctx: BrainCtx): StepCtx {
 
 /** Fill the commit's open telemetry entry (or append one post-hoc). */
 export function logTelemetry(squad: SquadState, outcome: string): void {
-    const entry = [...telemetryLog]
+    const entry = telemetryLog
+        .slice()
         .reverse()
         .find((e) => e.outcome === "" && e.strat === squad.stratKey);
     if (entry) {

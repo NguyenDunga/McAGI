@@ -32,16 +32,16 @@ export const fullSquad: StratDef = {
             required: ["shield", "utility"],
             onEnter: (ctx) => {
                 for (const z of ctx.members("shield")) lockTarget(ctx.ops, z.uid, ctx.target.id);
-                const e = ctx.member("utility");
-                if (!e) return;
-                lockTarget(ctx.ops, e.uid, ctx.target.id);
+                const ent = ctx.member("utility");
+                if (!ent) return;
+                lockTarget(ctx.ops, ent.uid, ctx.target.id);
                 if (!ctx.build) return; // fail-open: funnel without the walls
-                const cells = planBox("wall", ctx.target.pos, e.pos, ctx.build);
-                if (cells) startBuild(e.uid, schedule(cells, ctx.tick), { type: "enderman", squadId: ctx.squad.id });
+                const cells = planBox("wall", ctx.target.pos, ent.pos, ctx.build);
+                if (cells) startBuild(ent.uid, schedule(cells, ctx.tick), { type: "enderman", squadId: ctx.squad.id });
             },
             run: (ctx) => {
-                const e = ctx.member("utility");
-                if (e) buildPhase(ctx.ops, e, ctx.target, ctx.tick);
+                const ent = ctx.member("utility");
+                if (ent) buildPhase(ctx.ops, ent, ctx.target, ctx.tick);
                 ctx.members("shield").forEach((z, i) => {
                     ctx.ops.setMotion(z.uid, slideVel(z.pos, anvilPoint(ctx.target.pos, ctx.target.velocity, i === 0 ? 1 : -1), cfg.maxNudgeSpeed));
                 });
@@ -49,10 +49,10 @@ export const fullSquad: StratDef = {
             },
             isBroken: (ctx) => ctx.members("shield").length === 0,
             onExit: (ctx) => {
-                const e = ctx.member("utility");
-                if (e) {
-                    teardown(ctx.ops, e.uid);
-                    dropBuild(e.uid);
+                const ent = ctx.member("utility");
+                if (ent) {
+                    teardown(ctx.ops, ent.uid);
+                    dropBuild(ent.uid);
                 } else teardownSquadBuild(ctx.ops, ctx.squad.id); // dead builder still reverses
             },
         },

@@ -46,7 +46,7 @@ function matches(m: MobState, need: TypeNeed): boolean {
 export function compositionFits(key: string, members: MobState[]): boolean {
     const need = compositionOf(key);
     if (need === null) return true; // role-gated keys
-    const pool = [...members];
+    const pool = members.slice();
     for (const n of need) {
         const idx = pool.findIndex((m) => matches(m, n));
         if (idx === -1) return false;

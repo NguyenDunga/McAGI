@@ -47,7 +47,7 @@ export function selectPattern(terrain: TerrainBonus, ceilingNear: boolean): BoxP
 /** Material for a cell: a whitelist block present within range (deterministic
  * pick — first sorted key). Null ⇒ the plan cannot be built here. */
 function materialFor(nearby: Map<string, string>, whitelist: ReadonlySet<string>): string | null {
-    for (const block of [...nearby.values()].sort()) {
+    for (const block of Array.from(nearby.values()).sort()) {
         if (!AIR.has(block) && whitelist.has(block)) return block;
     }
     return null;

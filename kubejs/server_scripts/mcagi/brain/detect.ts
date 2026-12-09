@@ -10,6 +10,7 @@ import {
     squads,
     zeroTerrain,
     type MobState,
+    type PlayerState,
     type SquadState,
     type Uuid,
     type Vec3,
@@ -28,7 +29,10 @@ function dist(a: Vec3, b: Vec3): number {
  * wins), refresh pos snapshots. Unrepairable ⇒ dissolve.
  */
 export function selfHeal(): void {
-    for (const [id, squad] of [...squads]) {
+    const squadIds: number[] = []; squads.forEach((_squad, id) => squadIds.push(id)); // snapshot — no iterator protocol (Rhino)
+    for (const id of squadIds) {
+        const squad = squads.get(id);
+        if (squad === undefined) continue;
         const alive: Uuid[] = [];
         for (const mid of squad.members) {
             const mob = mobs.get(mid);
@@ -64,7 +68,8 @@ export function lowestUid(ids: Uuid[]): Uuid {
 /** One detection pass (every rescanInterval): join → found → stay vanilla. */
 export function rescan(_cfg: Config): void {
     selfHeal();
-    for (const [id, mob] of mobs) {
+    const mobEntries: [Uuid, MobState][] = []; mobs.forEach((mob, id) => mobEntries.push([id, mob])); // no iterator protocol (Rhino)
+    for (const [id, mob] of mobEntries) {
         if (mob.squadId !== -1) continue;
         if (!tryJoin(id, mob, _cfg)) tryFound(id, mob, _cfg);
     }
@@ -72,9 +77,9 @@ export function rescan(_cfg: Config): void {
 
 /** Join the nearest squad whose leader is within cohesionRadius, under cap. */
 function tryJoin(id: Uuid, mob: MobState, cfg: Config): boolean {
-    let best: SquadState | null = null;
-    let bestD = Infinity;
-    for (const squad of squads.values()) {
+    let best: SquadState | null = null; let bestD = Infinity;
+    const squadList: SquadState[] = []; squads.forEach((squad) => squadList.push(squad)); // no iterator protocol (Rhino)
+    for (const squad of squadList) {
         if (squad.members.length >= cfg.squadCap) continue;
         const leader = mobs.get(squad.leader);
         if (!leader) continue;
@@ -92,9 +97,9 @@ function tryJoin(id: Uuid, mob: MobState, cfg: Config): boolean {
 
 /** Found a new squad if within 24 of a player; else stays vanilla. */
 function tryFound(id: Uuid, mob: MobState, _cfg: Config): void {
-    let nearest: Uuid | null = null;
-    let bestD = NEW_SQUAD_RANGE;
-    for (const p of players.values()) {
+    let nearest: Uuid | null = null; let bestD = NEW_SQUAD_RANGE;
+    const playerList: PlayerState[] = []; players.forEach((p) => playerList.push(p)); // no iterator protocol (Rhino)
+    for (const p of playerList) {
         const d = dist(mob.pos, p.pos);
         if (d <= bestD) {
             bestD = d;

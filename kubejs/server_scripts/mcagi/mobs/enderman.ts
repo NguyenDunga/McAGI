@@ -43,7 +43,9 @@ export function coverAssistPlan(shooter: Vec3, player: Vec3, port: BuildPort, ma
         };
         const current = nearby.get(`${cell.x},${cell.y},${cell.z}`) ?? "";
         if (current !== "" && current !== "minecraft:air") continue; // not air
-        const material = [...nearby.values()].sort().find((b) => b !== "" && b !== "minecraft:air" && port.whitelist.has(b));
+        const material = Array.from(nearby.values())
+            .sort()
+            .find((b) => b !== "" && b !== "minecraft:air" && port.whitelist.has(b));
         if (material === undefined) break; // whitelist empty ⇒ duel proceeds
         out.push(cell);
     }

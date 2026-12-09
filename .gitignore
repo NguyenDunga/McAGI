@@ -6,4 +6,4 @@ dev-instance/
 .bin/
 .server/
 .client/
-.vscode/
+.vscode/.tmp-bundle/

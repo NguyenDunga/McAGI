@@ -21,28 +21,28 @@ export const endermanSquad: StratDef = {
             name: "route",
             required: ["utility", "shield", "range"],
             onEnter: (ctx) => {
-                const e = ctx.member("utility");
-                if (!e) return;
-                lockTarget(ctx.ops, e.uid, ctx.target.id);
+                const ent = ctx.member("utility");
+                if (!ent) return;
+                lockTarget(ctx.ops, ent.uid, ctx.target.id);
                 if (!ctx.build) return; // fail-open
-                const cells = planRoute(e.pos, ctx.target.pos, ctx.build);
-                if (cells) startBuild(e.uid, schedule(cells, ctx.tick), { type: "enderman", squadId: ctx.squad.id });
+                const cells = planRoute(ent.pos, ctx.target.pos, ctx.build);
+                if (cells) startBuild(ent.uid, schedule(cells, ctx.tick), { type: "enderman", squadId: ctx.squad.id });
             },
             run: (ctx) => {
-                const e = ctx.member("utility");
-                if (!e) return true;
-                buildPhase(ctx.ops, e, ctx.target, ctx.tick);
+                const ent = ctx.member("utility");
+                if (!ent) return true;
+                buildPhase(ctx.ops, ent, ctx.target, ctx.tick);
                 return false; // route holds; timeout → regroup (loop law)
             },
             isBroken: (ctx) => {
-                const e = ctx.member("utility");
-                return e === null || suspendBroken(e.uid);
+                const ent = ctx.member("utility");
+                return ent === null || suspendBroken(ent.uid);
             },
             onExit: (ctx) => {
-                const e = ctx.member("utility");
-                if (e) {
-                    teardown(ctx.ops, e.uid);
-                    dropBuild(e.uid);
+                const ent = ctx.member("utility");
+                if (ent) {
+                    teardown(ctx.ops, ent.uid);
+                    dropBuild(ent.uid);
                 } else teardownSquadBuild(ctx.ops, ctx.squad.id); // dead builder still reverses
             },
         },

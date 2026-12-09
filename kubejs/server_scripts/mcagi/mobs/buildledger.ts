@@ -31,7 +31,9 @@ export function startBuild(uid: number, cells: PlanCell[], owner?: BuildOwner): 
 /** Lookup by owner — the onExit fallback when the builder already died
  * (the member is gone from state, but the build must still reverse). */
 export function findBuildUid(owner: BuildOwner): number | null {
-    for (const [uid, b] of builds) {
+    const entries: [number, Build][] = [];
+    builds.forEach((b, uid) => entries.push([uid, b])); // no iterator protocol (Rhino)
+    for (const [uid, b] of entries) {
         if (b.owner && b.owner.type === owner.type && b.owner.squadId === owner.squadId) return uid;
     }
     return null;
@@ -62,7 +64,7 @@ export function placedCount(uid: number): number {
 /** Exact reverse of the placement ledger — onExit teardown (M4 gate law:
  * every build order reverses exactly; 12/14). */
 export function teardownOrder(uid: number): PlanCell[] {
-    return [...(builds.get(uid)?.placedCells ?? [])].reverse();
+    return (builds.get(uid)?.placedCells ?? []).slice().reverse();
 }
 
 export function dropBuild(uid: number): void {

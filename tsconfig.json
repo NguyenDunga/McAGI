@@ -14,16 +14,20 @@
         "skipLibCheck": true,
         "types": ["node"],
         "paths": {
-            "@package": ["./.bin/ProbeJS/next/.probe/@package/index.d.ts"],
-            "@package/*": ["./.bin/ProbeJS/next/.probe/@package/*"]
+            "@package": ["./.client/.probe/@package/index.d.ts"],
+            "@package/*": ["./.client/.probe/@package/*"],
+            "@side-only/*": ["./.client/.probe/@side-only/*"],
+            "@special": ["./.client/.probe/@special/index.d.ts"],
+            "@special/*": ["./.client/.probe/@special/*"]
         }
     },
     "include": [
         "kubejs/**/*.ts",
         "tests/**/*.ts",
         "vitest.config.ts",
-        ".bin/ProbeJS/next/.probe/@package/**/*.d.ts",
-        ".bin/ProbeJS/next/.probe/@side-specific/server/**/*.d.ts"
+        ".client/.probe/@package/**/*.d.ts",
+        ".client/.probe/@side-only/**/*.d.ts",
+        ".client/.probe/@special/**/*.d.ts"
     ],
     "exclude": ["node_modules", "dev-instance", "dist"]
 }

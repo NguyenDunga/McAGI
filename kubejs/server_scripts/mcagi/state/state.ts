@@ -90,8 +90,6 @@ export const mobs = new Map<Uuid, MobState>();
 export const squads = new Map<number, SquadState>();
 export const players = new Map<Uuid, PlayerState>();
 export const telemetryLog: TelemetryEntry[] = [];
-export let tickCount = 0;
-
 let nextUid = 0, nextSquadId = 0;
 
 /** Clear everything — the state a fresh server boot has. */
@@ -100,7 +98,6 @@ export function reset(): void {
     squads.clear();
     players.clear();
     telemetryLog.length = 0;
-    tickCount = 0;
     nextUid = 0;
     nextSquadId = 0;
 }

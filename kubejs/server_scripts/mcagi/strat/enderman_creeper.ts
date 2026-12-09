@@ -37,29 +37,29 @@ export const endermanCreeper: StratDef = {
             name: "seal",
             required: ["utility"],
             onEnter: (ctx) => {
-                const e = ctx.member("utility");
-                if (!e) return;
-                lockTarget(ctx.ops, e.uid, ctx.target.id);
+                const ent = ctx.member("utility");
+                if (!ent) return;
+                lockTarget(ctx.ops, ent.uid, ctx.target.id);
                 if (!ctx.build) return;
                 const pattern = selectPattern(ctx.terrain, ctx.terrain.enclosed > 0) ?? "wall";
-                const cells = planBox(pattern, ctx.target.pos, e.pos, ctx.build);
-                if (cells) startBuild(e.uid, schedule(cells, ctx.tick), { type: "enderman", squadId: ctx.squad.id });
+                const cells = planBox(pattern, ctx.target.pos, ent.pos, ctx.build);
+                if (cells) startBuild(ent.uid, schedule(cells, ctx.tick), { type: "enderman", squadId: ctx.squad.id });
             },
             run: (ctx) => {
-                const e = ctx.member("utility");
-                if (!e) return true;
-                buildPhase(ctx.ops, e, ctx.target, ctx.tick);
+                const ent = ctx.member("utility");
+                if (!ent) return true;
+                buildPhase(ctx.ops, ent, ctx.target, ctx.tick);
                 return false; // sealed room holds; timeout → regroup
             },
             isBroken: (ctx) => {
-                const e = ctx.member("utility");
-                return e === null || ctx.member("demo") === null || suspendBroken(e.uid);
+                const ent = ctx.member("utility");
+                return ent === null || ctx.member("demo") === null || suspendBroken(ent.uid);
             },
             onExit: (ctx) => {
-                const e = ctx.member("utility");
-                if (e) {
-                    teardown(ctx.ops, e.uid);
-                    dropBuild(e.uid);
+                const ent = ctx.member("utility");
+                if (ent) {
+                    teardown(ctx.ops, ent.uid);
+                    dropBuild(ent.uid);
                 } else teardownSquadBuild(ctx.ops, ctx.squad.id); // dead builder still reverses
             },
         },

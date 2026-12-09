@@ -32,19 +32,19 @@ export const endermanSkeleton: StratDef = {
             name: "wallAndSnipe",
             required: ["utility", "range"],
             onEnter: (ctx) => {
-                const e = ctx.member("utility");
+                const ent = ctx.member("utility");
                 const s = ctx.member("range");
-                if (e) lockTarget(ctx.ops, e.uid, ctx.target.id);
+                if (ent) lockTarget(ctx.ops, ent.uid, ctx.target.id);
                 if (s) lockTarget(ctx.ops, s.uid, ctx.target.id);
-                if (!e || !s || !ctx.build) return;
-                const cells = planBox("wall", ctx.target.pos, e.pos, ctx.build, openDirsToward(s.pos, ctx.target.pos));
-                if (cells) startBuild(e.uid, schedule(cells, ctx.tick), { type: "enderman", squadId: ctx.squad.id });
+                if (!ent || !s || !ctx.build) return;
+                const cells = planBox("wall", ctx.target.pos, ent.pos, ctx.build, openDirsToward(s.pos, ctx.target.pos));
+                if (cells) startBuild(ent.uid, schedule(cells, ctx.tick), { type: "enderman", squadId: ctx.squad.id });
             },
             run: (ctx) => {
-                const e = ctx.member("utility");
+                const ent = ctx.member("utility");
                 const s = ctx.member("range");
-                if (!e || !s) return true;
-                buildPhase(ctx.ops, e, ctx.target, ctx.tick);
+                if (!ent || !s) return true;
+                buildPhase(ctx.ops, ent, ctx.target, ctx.tick);
                 ctx.ops.setMotion(s.uid, rangeVel(s.pos, ctx.target.pos, ORBIT_OMEGA, cfg.maxNudgeSpeed));
                 const due = volleyPlan(s, ctx.target, ctx.tick, {
                     cooldownMult: cfg.cooldownMult,
@@ -57,15 +57,15 @@ export const endermanSkeleton: StratDef = {
                 return false; // loops until timeout (loop law)
             },
             isBroken: (ctx) => {
-                const e = ctx.member("utility");
-                return ctx.member("range") === null || (e !== null && suspendBroken(e.uid));
+                const ent = ctx.member("utility");
+                return ctx.member("range") === null || (ent !== null && suspendBroken(ent.uid));
             },
             onExit: (ctx) => {
-                const e = ctx.member("utility");
+                const ent = ctx.member("utility");
                 const s = ctx.member("range");
-                if (e) {
-                    teardown(ctx.ops, e.uid);
-                    dropBuild(e.uid);
+                if (ent) {
+                    teardown(ctx.ops, ent.uid);
+                    dropBuild(ent.uid);
                 } else teardownSquadBuild(ctx.ops, ctx.squad.id); // dead builder still reverses
                 if (s) dropBurst(s.uid);
             },
