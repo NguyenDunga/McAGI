@@ -3,11 +3,13 @@
  * Lane geometry, range controller, burst volley brain, registry. Pure.
  */
 import { describe, expect, it, beforeEach } from "vitest";
+import { readFileSync } from "node:fs";
 import { makeMob, makePlayer, resetAll } from "../../../../tests/harness.js";
 import type { Vec3 } from "../state/state.js";
 import { current as cfg } from "../config/config.js";
 import { BACKPEDAL_DIST, KEEP_RANGE, VOLLEY_CD, crossfireOffset, dropBurst, rangeMode, rangeVel, resetBursts, volleyPlan } from "./skeleton.js";
 import { facingAngles, laneBlockPoint, slideVel } from "./zombie.js";
+import { HESITATION_CHANCE, hesitationRoll } from "./creeper.js";
 import { BEHAVIORS, behaviorFor } from "./index.js";
 import { PLAYER_IFRAME_GAP } from "../primitives/arrow.js";
 
@@ -154,11 +156,28 @@ describe("registry", () => {
         expect(behaviorFor("skeleton")?.roles).toEqual(["range"]);
     });
 
-    it("creeper is M3 — not registered yet", () => {
-        expect(behaviorFor("creeper")).toBeNull();
+    it("M3: creeper registered with the demo role", () => {
+        expect(behaviorFor("creeper")?.roles).toEqual(["demo"]);
     });
 
-    it("BEHAVIORS order stable (append-only)", () => {
-        expect(BEHAVIORS.map((b) => b.type)).toEqual(["zombie", "skeleton"]);
+    it("BEHAVIORS order stable (append-only: creeper appended)", () => {
+        expect(BEHAVIORS.map((b) => b.type)).toEqual(["zombie", "skeleton", "creeper"]);
+    });
+});
+
+describe("M3: creeper behavior", () => {
+    it("hesitationRoll: tiers 3–5 never; tiers 1–2 iff roll < 0.2; boundary false", () => {
+        expect([3, 4, 5].map((t) => hesitationRoll(t, 0))).toEqual([false, false, false]);
+        expect(hesitationRoll(1, 0)).toBe(true);
+        expect(hesitationRoll(2, 0.19)).toBe(true);
+        expect(hesitationRoll(1, HESITATION_CHANCE)).toBe(false); // boundary
+        expect(hesitationRoll(1, 0.99)).toBe(false);
+    });
+
+    it("inert law: creeper.ts imports no motion primitives, exports no velocity helper", () => {
+        const src = readFileSync(new URL("./creeper.ts", import.meta.url), "utf8");
+        expect(src).not.toMatch(/from\s+["'][^"']*motion/);
+        expect(src).not.toMatch(/:\s*Vec3\b/);
+        expect(src).not.toMatch(/export function \w*[Vv]el/);
     });
 });

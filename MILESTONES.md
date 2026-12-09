@@ -65,7 +65,7 @@ triple-volley gate built, unfired until adaptation (M5).
 **Gates:** [ ] build [ ] tests [ ] perf gate measured → hatch decision here
 [ ] OUTLINE ops-seam line.
 
-### M3 — Artillery strats — 🔶 opened (plans landed)
+### M3 — Artillery strats — 🔶 code-complete, arena pending
 
 L5 fuse (`setSwellDir` + NBT `Fuse`/`powered`, tier ≥4 charge — M0-proven);
 real terrain scan (≤40 spot probes, TerrainBonus leaves zero); fling solver
@@ -75,7 +75,8 @@ goes live (`busy` in flight). Strats: `creeper`, `zombie_creeper`
 **Plans:** file-level pairs landed — `primitives/fuse.plan.md`+`fuse.test.md`,
 `terrain/terrain.plan.md`+`terrain.test.md` (new folder), M3 sections in
 `mobs/` and `strat/` pairs.
-**Gates:** build/tests · arena launches observed (±2t arrival) · scan ≤ budget.
+**Gates:** [x] build [x] tests (145/145) [ ] arena launches observed (±2t
+arrival) [ ] terrain scan ≤ budget (arena probe) · OUTLINE line if settled moved.
 
 ### M4 — Utility strats — ⬜
 
@@ -150,6 +151,18 @@ down · two-client pass · build/test green · packaged instance boots clean.
   solo < pair < triple). VERIFY #3 AI-gate caveat encoded as a strat-order
   law + prime-after-anchor test lock. Harness: L5 `spyOps` + counting
   `fakeProbe` (land with WP1/WP2).
+- **2026-12-10 — M3 code gate passed.** `npm run build` ✓ (check-limits +
+  tsgo) · `npm test` ✓ **145/145** (fuse 8, terrain 12, mobs 19, strat 29,
+  + M1/M2 suites). Landed: L5 seam (`EntityOps.prime/defuse/charge` +
+  `NULL_OPS`), `primitives/fuse.ts` (`remainingFuse`/`strikeDelay`/charge
+  gate), `terrain/` module (≤40-probe `scanTerrain` + `safeScan` fail-open),
+  `mobs/creeper.ts` (inert law by construction), strats `creeper` /
+  `zombie_creeper` / `skeleton_creeper` / `skeleton_skeleton_creeper` /
+  `skeleton_zombie_creeper` (registry 9 keys, solo < pair < triple), harness
+  L5 `spyOps` + `order` log + `fakeProbe`. Arena residues: swell AI-gate
+  under pressure, ±2t fling arrival, NBT fuse/charge live, carve volume.
+  Review fix: boost2 re-aim is a clamp-safe short-horizon correction (a
+  full-arrival solve goes unreachable as the fuse burns).
   Review find encoded in `strat.plan.md`: repeating beats live in ONE looping
   step (a never-completing step starves everything behind it).
   Perf gate still 🚧 (arena, T1/T2 blocked on typings refresh).

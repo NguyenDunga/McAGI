@@ -36,8 +36,19 @@ the `mobs/` and `strat/` plan/test pairs (WP3/WP4). Harness changes (L5
 
 ## Gate
 
-- [ ] `npm run build` ✓ · `npm test` ✓ (new suites green; size rule).
+- [x] `npm run build` ✓ · `npm test` ✓ (new suites green; size rule) — 145/145, 2026-12-10.
 - [ ] Arena: launch + trapdoor + airburst observed once each; fling arrival
       within ±2t of solver prediction in-game.
-- [ ] Terrain scan ≤ 08 budget (≤40 probes, no chunk loads).
+- [ ] Terrain scan ≤ 08 budget (≤40 probes, no chunk loads) — probe-count
+      lock is in `terrain.test.ts`; the live budget check is arena.
 - [ ] `MILESTONES.md` results line; `OUTLINE.md` line if settled moved.
+
+## Results (append-only)
+
+- **2026-12-10 — code gate passed.** Build ✓ · 145/145 tests. L5 seam +
+  `fuse.ts`, `terrain/` scanner, `mobs/creeper.ts`, five artillery strats
+  (registry 9 keys), harness L5 `spyOps` + `order` log + `fakeProbe`.
+  Review fix: `skeleton_skeleton_creeper` boost2 = clamp-safe short-horizon
+  correction (full-arrival re-solve goes unreachable as the fuse burns).
+  Arena gates open (T1/T2 residues: swell AI-gate, ±2t arrival, NBT fuse
+  live, charge #3c, carve volume).

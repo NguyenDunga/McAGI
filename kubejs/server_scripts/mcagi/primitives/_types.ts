@@ -19,6 +19,12 @@ export interface EntityOps {
     setMotion(mobUid: number, v: Vec3): void;
     /** L4 — on-demand vertical impulse (parkour). */
     jump(mobUid: number, power: number): void;
+    /** L5 — remote prime (swell API + NBT Fuse; 18 §2). M3. */
+    prime(mobUid: number, fuseTicks: number): void;
+    /** L5 — abortable fuse (swell 0; a legitimate feint, 15 §8). M3. */
+    defuse(mobUid: number): void;
+    /** L5 — charged blast (NBT powered; fail-open write). M3. */
+    charge(mobUid: number, on: boolean): void;
 }
 
 /** No-op ops — M1-test parity and headless defaults. */
@@ -28,6 +34,9 @@ export const NULL_OPS: EntityOps = {
     lookAt: () => {},
     setMotion: () => {},
     jump: () => {},
+    prime: () => {},
+    defuse: () => {},
+    charge: () => {},
 };
 
 /** Flight-model constants (drag/gravity). Fitted once (VERIFY #4);

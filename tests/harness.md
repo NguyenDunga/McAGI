@@ -37,3 +37,12 @@ vitest runs without Minecraft.
 3. Fixtures are deterministic by default; randomness is an explicit argument.
 4. A fixture change that breaks a suite's intent is a spec conversation first
    (the fixture encodes the spec, 11/12-*.md).
+
+## M3 additions
+
+- `spyOps()` records the L5 ops (`prime`/`defuse`/`charge`) **and an
+  interleaved `order` log** across all ops — ordering locks (prime-after-
+  anchor, VERIFY #3) assert against `order`.
+- `fakeProbe(map?, fallback?)` — counting `TerrainProbe` over a sparse
+  `"x,y,z"` map; `calls` is the design/08 budget assertion; `fallback`
+  answers unmapped cells (budget-maximal maps). Lands with terrain WP2.

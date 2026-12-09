@@ -22,10 +22,11 @@ exactly-once assertions live in `commit-loop.test.md`).
 
 ## M3 section — artillery strats (WP4)
 
-Harness: `spyOps` L5-extended (`prime`/`defuse`/`charge` recorders — lands
-with the fuse seam); compositions from `makeMob("zombie"/"skeleton"/
-"creeper")`; kill switches pin strats where a cleaner probe is needed (M1/M2
-precedent).
+Harness: `spyOps` L5-extended (`prime`/`defuse`/`charge` recorders **plus an
+interleaved `order` log** — the prime-after-anchor lock asserts against
+`order`; lands with the fuse seam); compositions from
+`makeMob("zombie"/"skeleton"/"creeper")`; kill switches pin strats where a
+cleaner probe is needed (M1/M2 precedent).
 
 **Registry**
 
@@ -53,8 +54,9 @@ precedent).
   (strike) **and** one `setMotion` on the creeper uid; `coverInLane = 1`
   shifts the aim to the lane block.
 - `skeleton_skeleton_creeper`: two strikes — first from A's uid, re-aim from
-  B's uid, both `setMotion` on the same creeper uid; `boost2` skipped when
-  A's fling already landed (guard case).
+  B's uid, both `setMotion` on the same creeper uid; the re-aim is a
+  clamp-safe short-horizon correction (a full-arrival solve goes unreachable
+  as the fuse burns); creeper gone mid-flight ⇒ boost2 skips, squad runs on.
 - `skeleton_zombie_creeper`: `prime(…, 45)`; cannon motion has
   `|v.y| > |v.x| + |v.z|` (mortar); steer nudges horizontally toward
   predicted pos.

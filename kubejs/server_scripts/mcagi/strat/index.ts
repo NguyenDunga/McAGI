@@ -11,9 +11,25 @@ import { dummy } from "./dummy.js";
 import { skeleton } from "./skeleton.js";
 import { zombie } from "./zombie.js";
 import { zombieSkeleton } from "./zombie_skeleton.js";
+import { creeper } from "./creeper.js";
+import { zombieCreeper } from "./zombie_creeper.js";
+import { skeletonCreeper } from "./skeleton_creeper.js";
+import { skeletonSkeletonCreeper } from "./skeleton_skeleton_creeper.js";
+import { skeletonZombieCreeper } from "./skeleton_zombie_creeper.js";
 
 // APPEND-ONLY. M2 order: dummy → zombie → skeleton → zombie_skeleton.
-export const STRATS: readonly StratDef[] = [dummy, zombie, skeleton, zombieSkeleton];
+// M3 append: creeper-family (solo → pair → triple; index = tie-break).
+export const STRATS: readonly StratDef[] = [
+    dummy,
+    zombie,
+    skeleton,
+    zombieSkeleton,
+    creeper,
+    zombieCreeper,
+    skeletonCreeper,
+    skeletonSkeletonCreeper,
+    skeletonZombieCreeper,
+];
 
 export function byKey(key: string): StratDef | null {
     return STRATS.find((s) => s.key === key) ?? null;

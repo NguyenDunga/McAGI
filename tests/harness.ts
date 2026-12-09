@@ -20,6 +20,7 @@ import {
 } from "../kubejs/server_scripts/mcagi/state/state.js";
 import type { StepCtx, StepDef } from "../kubejs/server_scripts/mcagi/strat/_types.js";
 import { NULL_OPS, type EntityOps } from "../kubejs/server_scripts/mcagi/primitives/_types.js";
+import type { BlockSample, TerrainProbe } from "../kubejs/server_scripts/mcagi/terrain/_types.js";
 import { tickOneSquad } from "../kubejs/server_scripts/mcagi/brain/index.js";
 import { current as cfg, resetConfig } from "../kubejs/server_scripts/mcagi/config/config.js";
 
@@ -151,19 +152,80 @@ export interface OpsSpyCalls {
     lookAt: Array<{ mobUid: number; yaw: number; pitch: number }>;
     setMotion: Array<{ mobUid: number; v: Vec3 }>;
     jump: Array<{ mobUid: number; power: number }>;
+    prime: Array<{ mobUid: number; fuseTicks: number }>;
+    defuse: Array<{ mobUid: number }>;
+    charge: Array<{ mobUid: number; on: boolean }>;
+    /** interleaved call order across all ops — ordering locks (e.g.
+     * prime-after-anchor, VERIFY #3) assert against this. */
+    order: string[];
 }
 
 /** Recording EntityOps — strat/mob tests assert ops calls, never the game. */
 export function spyOps(): EntityOps & { calls: OpsSpyCalls } {
-    const calls: OpsSpyCalls = { setTarget: [], shootArrow: [], lookAt: [], setMotion: [], jump: [] };
+    const calls: OpsSpyCalls = {
+        setTarget: [],
+        shootArrow: [],
+        lookAt: [],
+        setMotion: [],
+        jump: [],
+        prime: [],
+        defuse: [],
+        charge: [],
+        order: [],
+    };
     return {
         calls,
-        setTarget: (mobUid, target) => calls.setTarget.push({ mobUid, target }),
-        shootArrow: (mobUid, from, v) => calls.shootArrow.push({ mobUid, from, v }),
-        lookAt: (mobUid, yaw, pitch) => calls.lookAt.push({ mobUid, yaw, pitch }),
-        setMotion: (mobUid, v) => calls.setMotion.push({ mobUid, v }),
-        jump: (mobUid, power) => calls.jump.push({ mobUid, power }),
+        setTarget: (mobUid, target) => {
+            calls.order.push("setTarget");
+            calls.setTarget.push({ mobUid, target });
+        },
+        shootArrow: (mobUid, from, v) => {
+            calls.order.push("shootArrow");
+            calls.shootArrow.push({ mobUid, from, v });
+        },
+        lookAt: (mobUid, yaw, pitch) => {
+            calls.order.push("lookAt");
+            calls.lookAt.push({ mobUid, yaw, pitch });
+        },
+        setMotion: (mobUid, v) => {
+            calls.order.push("setMotion");
+            calls.setMotion.push({ mobUid, v });
+        },
+        jump: (mobUid, power) => {
+            calls.order.push("jump");
+            calls.jump.push({ mobUid, power });
+        },
+        prime: (mobUid, fuseTicks) => {
+            calls.order.push("prime");
+            calls.prime.push({ mobUid, fuseTicks });
+        },
+        defuse: (mobUid) => {
+            calls.order.push("defuse");
+            calls.defuse.push({ mobUid });
+        },
+        charge: (mobUid, on) => {
+            calls.order.push("charge");
+            calls.charge.push({ mobUid, on });
+        },
     };
+}
+
+export interface FakeProbe extends TerrainProbe {
+    /** blockAt call count — the terrain budget assertion (design/08). */
+    calls: number;
+}
+
+/** Counting TerrainProbe over a sparse map — keys "x,y,z" (integers).
+ * `fallback` answers every unmapped cell (budget-maximal maps). */
+export function fakeProbe(map: Record<string, BlockSample> = {}, fallback: BlockSample | null = null): FakeProbe {
+    const probe: FakeProbe = {
+        calls: 0,
+        blockAt: (x, y, z) => {
+            probe.calls++;
+            return map[`${x},${y},${z}`] ?? fallback;
+        },
+    };
+    return probe;
 }
 
 export interface StepSpies {
