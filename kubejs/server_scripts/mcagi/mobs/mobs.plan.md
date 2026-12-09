@@ -134,3 +134,100 @@ M3 WP1 (fuse seam). Appends to `BEHAVIORS` — append-only contract.
 - [ ] `behaviorFor("creeper")` round-trips with `roles: ["demo"]`.
 - [ ] No motion imports in creeper.ts (grep + structural test).
 - [ ] Size rule green; mobs never import each other.
+
+---
+
+# M4 section — utility behaviors (WP2–WP4)
+
+**Specs:** `mobs/enderman.md`, `mobs/spider.md`, `mobs/README.md` (baby
+profile), `design/07`, `design/06`. **Depends on:** M4 WP1 (movement catalog —
+spider wallClimb validates through it). Appends to `BEHAVIORS` — append-only.
+
+## File split
+
+```
+mobs/
+  enderman.ts   — behavior + deterrence; plan entry points (boxPlan/routePlan)
+  boxplan.ts    — pure plan builder + plausibility validation (size rule
+                  forces the split; same precedent as terrain/ terms+scan)
+  spider.ts     — orbitSlot geometry + watched-state predicate
+  zombie.ts     — appended baby raider profile (no new file — one-file-per-mob)
+```
+
+## `boxplan.ts` — plausibility as pure data (07)
+
+Plans are **cell lists**, validated before any op is allowed to fire. Inputs
+are injected (never read from the world here): `whitelist: Set<string>` (the
+`minecraft:enderman_holdable` tag, read at runtime by `main.ts` — **never
+frozen into config**; MC-155758: filter to tagged ∩ collidable), a block-presence
+probe within 16, the player pos/hitbox, and the enderman pos.
+
+- `selectPattern(terrain, scan)` — `open` ⇒ full cage · `wall` ⇒ wall-off-exit
+  · `cave` (ceiling ≤6) ⇒ ceiling dome · fluids nearby ⇒ `null` (skip — the
+  caller degrades, never a silly failure).
+- Validation rules (each a pure predicate, each test-locked):
+  whitelist ∩ present-within-16 only · first cell ≤4 euclidean of the
+  enderman, later cells may chain from previously placed cells · no floating
+  cell >1 above ground unless supported later in the same plan · build order
+  floor-ring → walls → roof, exits sealed before the roof · never inside the
+  player hitbox, no water-source conflict · air→whitelist adds only ·
+  `clear` limited to the plan's own cells (teardown ledger).
+- `schedule(plan)` — ≤1 placement per 4t per enderman (a 10-cell plan spans
+  ≥40t); returns the tick each cell fires. Reads as "building", not god-mode.
+- `reverseOnExit(ledger)` — the exact reverse of the placement ledger; the M4
+  gate demands builds reverse cleanly on break.
+- `coverAssistPlan(shooter, player)` — ≤2 whitelist blocks between shooter and
+  player when `rangedTag` active and `coverInLane` false (2×4t = 8t, inside
+  one arrow reload). Planner lands here; **tag-state triggering is M5**
+  (adaptation owns it).
+
+## `enderman.ts` — behavior + deterrence
+
+- `endermanBehavior: MobBehavior` — `type: "enderman"`, `roles: ["utility"]`.
+- **Inert-by-law #2:** no velocity exports, no movement-kit calls — enderman
+  repositioning is vanilla teleport only (09). Structural test like creeper.
+- `observed(mobPos, playerPos, playerLookDir)` — crosshair dot > 0.95 within
+  16 ⇒ placement steps suspend; suspension >5s (100t) reports the strat step
+  broken (07 failure modes). Pure clock+dot math.
+- `minedThrough(placedBefore, placedNow)` — count-drop detection ⇒ caller
+  switches pattern (`wall`, fewer blocks) or aborts → regroup.
+
+## `spider.ts` — wrapper geometry
+
+- `spiderBehavior: MobBehavior` — `type: "spider"`, `roles: ["flank"]`.
+- `gazeLurk()` — **no-op by design** (the vanilla freeze is free; the module
+  only avoids fighting it). Landing it as an empty function is the point.
+- `orbitSlot(n, total)` — angular slot assignment in wrap geometry; ≥2
+  spiders occupy **opposite** slots at r=2 (surround). Ghosting: slots may
+  overlap ally geometry.
+- `watched(mobPos, playerPos, playerLookDir)` — the freeze predicate
+  (player-rotation dot vs spider facing); every push helper in the strats
+  checks it first — never L4-push a frozen spider.
+- `wallClimbTarget(spider, wallFace)` — validates through `movement/climb`
+  (perch/face ≤8, no fluid, headroom); returns the L1 re-lock face or `null`.
+  Mobs→movement is the designed direction (09 layering); no reverse import.
+
+## `zombie.ts` — baby raider profile (WP4)
+
+- `raiderProfile` — resolved at join from `MobState.variant` (`IsBaby`); the
+  brain never mutates the flag; **the pack never spawns or converts** (R2/R3)
+  — profiles activate only on naturally occurring babies.
+- `roles: ['flank','shield','any']` — babies flank ahead of adults.
+- `gapFits(width, height)` — hitbox matrix as pure predicate: baby 0.3×0.975
+  fits 1-wide *and* 1-high; routes babies through "zombie-proof" gaps adults
+  can't (choreography signature, 09).
+- `dartPlan` / `decoyOrbitSlot` — harass dart + jitter-orbit params for the
+  movement catalog (burst tier; jitter via injected seeded RNG — deterministic).
+- `ride(spiders)` — jockey mount when a squad spider is available and interop
+  `startRiding` is verified (M0 #7); **degrade to solo harass** when not —
+  the strat handles the branch, the profile only reports availability.
+
+## Acceptance (M4)
+
+- [ ] `behaviorFor("spider")`/`behaviorFor("enderman")` round-trip; baby
+      variant resolves the raider profile; `BEHAVIORS` append-only.
+- [ ] No velocity exports in enderman.ts/spider.ts push paths without a
+      `watched` guard (structural tests).
+- [ ] Whitelist is an injected input — grep: no hardcoded block list in the
+      folder (tag wins, datapack-safe).
+- [ ] Size rule green; mobs never import each other.

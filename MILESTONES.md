@@ -17,6 +17,7 @@ design v1.2 ─► M0 proof ─► M1 brain core ─► M2 soft-command ─► M
   (✅ specs)     (✅ closed)   (🔶 code-done)    (🔶 open)         (🔶 plans)
                                                        │
      release ◄── M5 polish ◄── M4.5 siege ◄── M4 utility ◄┘
+                                            (🔶 plans)
 ```
 
 Why this order: M0 proves every API name before code trusts one · M1's commit
@@ -78,12 +79,17 @@ goes live (`busy` in flight). Strats: `creeper`, `zombie_creeper`
 **Gates:** [x] build [x] tests (145/145) [ ] arena launches observed (±2t
 arrival) [ ] terrain scan ≤ budget (arena probe) · OUTLINE line if settled moved.
 
-### M4 — Utility strats — ⬜
+### M4 — Utility strats — 🔶 plans landed
 
 `movement/` catalog (design/09); enderman boxing (design/07 plausibility);
 spider wrap (gaze-freeze exploited); baby raider + jockey; set plays
 `anvil_storm`/`full_web`; composite `full_squad`; all remaining v1.1 keys.
 **Catalog reaches 32.**
+**Plans:** module pair landed — `movement/movement.plan.md`+`movement.test.md`
+(new module, WP1; harness gains `mockWorld`), M4 sections in `mobs/` and
+`strat/` pairs (WP2–WP5). M4-only contract change: `EntityOps` grows
+`place`/`clear`/`ride`. v1.2 boundary: `enderman_spider` + 6 triple-siege
+keys are M4.5 (design/16), not here.
 **Gates:** build/tests · plausibility/movement/ghosting suites · arena one
 set play per family · catalog-count test = 32.
 
@@ -166,4 +172,19 @@ down · two-client pass · build/test green · packaged instance boots clean.
   Review find encoded in `strat.plan.md`: repeating beats live in ONE looping
   step (a never-completing step starves everything behind it).
   Perf gate still 🚧 (arena, T1/T2 blocked on typings refresh).
-- _(next: M2 perf-gate measurement at the arena)_
+- **2026-12-10 — M4 opened — plans landed.** Module pairs, M3 style: WP1
+  `movement/movement.plan.md`+`movement.test.md` (new `movement/` module:
+  caller catalog over raw L4, 7-file split, post-write-override-primary
+  policy enforcement, ≤40-probe budget; harness gains `mockWorld`). WP2–WP4
+  M4 sections in the `mobs/` pair (enderman `boxplan` — plausibility as pure
+  data + deterrence + exact-reverse teardown; spider wrap geometry — freeze
+  never fought; baby raider profile — never spawn/convert). WP2/WP5 M4
+  sections in the `strat/` pair (23 new v1.1 keys → catalog 32 as a gate
+  test; registry append order solo < pair < triple < set-play < composite;
+  `EntityOps` grows `place`/`clear`/`ride` — the M4 fuse-precedent contract
+  change). v1.2 boundary locked: `enderman_spider` + 6 triple-siege keys are
+  M4.5 (design/16), not M4 — `plans/M4/README.md` index corrected; missing
+  `skeleton_skeleton` added to WP5. `tests/plausibility.md`,
+  `tests/movement.md`, `tests/ghosting.md` design cases fold into the module
+  pairs (module-folder convention).
+- _(next: M2 perf-gate measurement at the arena; M4 WP1 implementation)_

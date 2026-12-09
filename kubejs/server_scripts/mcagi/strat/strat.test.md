@@ -70,3 +70,53 @@ cleaner probe is needed (M1/M2 precedent).
 **Deferred to arena (recorded):** fling arrival ±2t in-game · trapdoor
 griefing value · carve expected volume (#14 — stochastic; never shape-
 asserted in any suite).
+
+## M4 section — utility strats, catalog 32 (WP2–WP5)
+
+Spec: the `strat.plan.md` M4 section. Harness: `spyOps` extended with
+`place`/`clear`/`ride` recorders (same `order` log); `mockWorld` from WP1 for
+movement-asserted lifecycles; compositions from `makeMob` (spider/enderman/
+baby-variant).
+
+**Registry & catalog count (the gate lock)**
+
+- `STRATS` key order equals the append-only list (WP2→WP5); `byKey`
+  round-trips all 23 new keys.
+- **Catalog count = 32**: `STRATS` minus `dummy` has exactly 32 entries —
+  the v1.1 gate as a test (M4 gate: "catalog-count test = 32").
+- Weight bands: solo < pair < triple < 5-mob set plays < `full_squad`
+  (ordered assertion over the new keys).
+- `candidates()`: enderman+zombies ⇒ enderman family reachable; spiders alone
+  ⇒ `spider` candidate; kill switch off ⇒ filtered, others survive; empty
+  members ⇒ empty, no throw.
+
+**Lifecycle (runPhases, ops-asserted — the M2/M3 pattern)**
+
+- `enderman_solo`: every `place` call respects the ≤1/4t schedule (order-log
+  gaps ≥4t); fluids in the fixture ⇒ no plan, rescore (no `place` at all);
+  on strat exit, `clear` calls are the exact reverse of the `place` order.
+- Deterrence: crosshair fixture (dot > 0.95 @ ≤16) ⇒ placement suspends (zero
+  `place` while observed); suspension >100t ⇒ step reports broken, squad
+  regroups (loop law).
+- `enderman_creeper`: first `setTarget` on the player precedes the first
+  `prime` in the `order` log (prime-after-anchor, VERIFY #3) — same lock as
+  M3, extended to the new priming keys.
+- `spider` / `spider_spider`: two spiders hold **opposite** orbit slots
+  (position assertions over `mockWorld`); a watched spider receives **zero**
+  movement ops (freeze never fought); leap-stage damage path emits no kit ops
+  (vanilla leap via L1).
+- `baby_zombie_spider`: spider present + interop flag on ⇒ `ride` recorded;
+  flag off or spider dies ⇒ degrade to solo-raid steps, no deadlock.
+- Anvil family (`zombie_zombie`, `zombie_skeleton_spider`): steering pushes
+  the player **away from open space** — asserted by the lane/block point side
+  relative to the terrain fixture.
+- `full_squad`: break at any step ⇒ regroup ⇒ a next-best candidate exists
+  (no deadlock); composite finisher picks trapdoor vs airburst by terrain
+  fixture.
+- **Loop-law sweep:** for all 23 new keys, a frozen-player scenario times out
+  every hold-style step at `60 × cooldownMult × timeoutMult` (±1 phase).
+
+**Deferred to arena (recorded):** crosshair-dot realism under real camera ·
+goal-surgery availability (#9) · jockey `ride` live (#7 re-verify on the
+pinned stack) · blast-boost window (#6) · ice/slime interactions (09
+feasibility). Never shape-asserted headless (M3 carve precedent).

@@ -137,3 +137,81 @@ declared fuse.
 - [ ] Every step: advance OR break OR timeout — no deadlock (loop law).
 - [ ] Steps touch the world only via `ctx.ops` (grep: no entity access).
 - [ ] Prime-after-anchor ordering provable in `strat.test.ts` (ops log).
+
+---
+
+# M4 section — utility strats, catalog reaches 32 (WP2–WP5)
+
+**Specs:** `strat/<key>.md` (per-key specs exist for every key below),
+`design/05` (v1.1 entries), `design/07` (boxing), `design/09` (movement).
+**Depends on:** M4 WP1 (movement catalog), WP2–WP4 mob behaviors.
+
+> **v1.2 boundary:** `enderman_spider` and the six triple-siege keys
+> (`zombie_zombie_zombie`, `skeleton_skeleton_skeleton`,
+> `spider_spider_spider`, `creeper_creeper_creeper`,
+> `skeleton_creeper_creeper`, `spider_creeper_creeper`,
+> `zombie_creeper_creeper`) belong to `design/16` — **M4.5, not here**
+> (05 v1.2 note). M4 lands exactly the **32 v1.1 keys**.
+
+## Contract change (the M3-fuse precedent)
+
+`EntityOps` grows, in the same WP as the first consumer:
+`place(uid, cell, block)` / `clear(uid, cell)` (enderman build + teardown,
+rate-limited caller-side) and `ride(babyUid, spiderUid)` (jockey). `NULL_OPS`
+no-ops; `spyOps` records all three + the interleaved `order` log (the
+suspend/teardown locks assert against `order`). No other seam change —
+movement reaches the world through the existing `setMotion`/`jump` ops.
+
+## Registry — append-only order (index = tie-break, never reorder)
+
+WP2 → WP5, solo → pair → triple → 5-mob → composite:
+`enderman_solo, enderman_squad, enderman_skeleton, enderman_creeper,
+enderman_zombie, spider, spider_spider, spider_skeleton, spider_creeper,
+spider_zombie, baby_zombie, baby_zombie_spider, baby_zombie_skeleton,
+baby_zombie_zombie, baby_zombie_creeper, zombie_skeleton_skeleton,
+zombie_zombie, creeper_creeper, skeleton_skeleton, zombie_skeleton_spider,
+zombie_zombie_skeleton_skeleton_creeper,
+spider_zombie_skeleton_skeleton_creeper, full_squad`.
+Weight bands (arena-tuned later; **ordering is the point**): solo 13–15 ·
+pair 20 · triple 22 · 5-mob set plays 26 · `full_squad` 28. Kill switches:
+`config.strats[<key>]` — no config change (`isStratEnabled` fail-open on
+unknown keys, M3 precedent).
+
+## Per-family shape (loop law holds for every key: advance OR break OR timeout)
+
+- **Enderman family (WP2):** every build step emits `place` through ops under
+  the `boxplan` schedule (≤1/4t); `onExit` runs `reverseOnExit` — **exact
+  reverse, the M4 gate's clean-reverse lock**; `observed` suspends placement
+  (ops log shows no `place` while suspended), >100t ⇒ broken.
+  `enderman_solo` = boxing (pattern from terrain scan; fluids ⇒ skip ⇒
+  rescore). `enderman_squad` = bait-box + builder route terminating in a
+  skeleton lane or creeper prime zone. `enderman_skeleton` = blindside snipe
+  (walls the sightline, volleys down it). `enderman_creeper` = sealed room —
+  **prime-after-anchor law applies** (VERIFY #3). `enderman_zombie` = tomb.
+- **Spider family (WP3):** wrap steps are MANUAL-policy orbit slots
+  (`orbitSlot`, opposite pairs at r=2); policy set only in `onEnter`/`onExit`;
+  every push gated on `watched` (never fight the freeze); damage on adjacency
+  is vanilla leap via L1 — no kit. `spider_zombie` = pincer (wrap + anvil).
+- **Baby family (WP4):** harass darts through movement `dartPlan` (burst
+  tier); gap routing via `gapFits`; `baby_zombie_spider` mounts via `ride`
+  when available, **degrades to solo raid** when not (interop-flag branch,
+  both paths tested). Never spawn/convert (R2/R3) — the strats read
+  `MobState.variant` only.
+- **Remaining v1.1 (WP5):** `zombie_skeleton_skeleton` crossfire (±15°,
+  stagger 6t via M2 `crossfireOffset`); `zombie_zombie` +
+  `zombie_skeleton_spider` anvil family (body-block steers the player **away
+  from open space** — direction asserted); `creeper_creeper` double fuse;
+  `skeleton_skeleton` overwatch rotation (alternating volleys); the 5-mob set
+  plays `zombie_zombie_skeleton_skeleton_creeper` (*anvil_storm*) and
+  `spider_zombie_skeleton_skeleton_creeper` (*full_web*); `full_squad`
+  composite finale (funnel → crossfire → terrain finisher: trapdoor on
+  lava/ledge, airburst on open sky; any step break ⇒ regroup ⇒ next-best).
+
+## Acceptance (M4)
+
+- [ ] Registry append-only; **catalog count = 32** (gate lock test).
+- [ ] Weight bands ordered solo < pair < triple < set play < composite.
+- [ ] Every step: advance OR break OR timeout — no deadlock (loop law).
+- [ ] Steps touch the world only via `ctx.ops` (grep: no entity access).
+- [ ] Prime-after-anchor for every priming strat (ops `order` log).
+- [ ] Enderman builds reverse exactly on `onExit`; no `place` while observed.

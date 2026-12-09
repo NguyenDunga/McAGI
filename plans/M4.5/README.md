@@ -13,7 +13,7 @@ enderman pickup machinery (#13) available.
 | WP | Module | Plan doc (at WP start) | Delivers |
 |---|---|---|---|
 | WP1 | `terrain/structure.ts` | `terrain/structure.plan.md` | `StructureProbe`: house/tower/pit reads, doorCells, breachable faces (stone-tier survives default power — #14 carve table); feeds candidate gating |
-| WP2 | `terrain/reach.ts` | `terrain/reach.plan.md` | `ReachClass` solver: reachability classes gate strat candidates (no strat commits into geometrically unreachable play); wall-clear arc rule (#15 fit) |
+| WP2 | `terrain/reach.ts` | `terrain/reach.plan.md` | `ReachClass` solver: reachability classes gate strat candidates (no strat commits into geometrically unreachable play); **bridge rung** (15 §3: composition/geometry/attention gates + tick-cost estimate — sky-base/moat targets); wall-clear arc rule (#15 fit) |
 | WP3 | `mobs/enderman.ts` upgrade | appended `mobs.plan.md` | Block **pickup/reclamation** (15 §4): whitelist ∩ 4-block reach, 1 per 4t, one held, vanilla sight-deterrence drop; stolen blocks feed reclamation (tomb from its own wall) |
 | WP4 | `strat/` siege steps | appended `strat.plan.md` | Chain-breach + breach-mouth funnel steps (15 §3); anti-camp ladder: breach → plunge → seal-out → bait-out (*waiting is never a strat*); plunging fire: high volley arc = siege fire, cover converts to `plungeValue`/`siegeValue`, never free (15 §7) |
 | WP5 | `strat/` v1.2 keys | appended `strat/strat.plan.md` | Triple forms: `zombie_zombie_zombie`, `skeleton_skeleton_skeleton`, `spider_spider_spider`, `creeper_creeper_creeper`; siege keys: `skeleton_creeper_creeper`, `spider_creeper_creeper`, `zombie_creeper_creeper`, `enderman_spider`; step upgrades to the six v1.1 strats (16) |

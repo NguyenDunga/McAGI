@@ -70,3 +70,68 @@ same change — it was a dated placeholder, not a law)
 - Source-level assertion (read the file): `mobs/creeper.ts` imports nothing
   from `primitives/motion.js` and exports no function returning a `Vec3`
   velocity — the inert rule as a test, not just a review habit.
+
+## M4 section — enderman, spider, baby raider (WP2–WP4)
+
+Spec: the `mobs.plan.md` M4 section. `boxplan` cases run over injected
+fixtures (whitelist set, presence probe, player hitbox) — `tests/plausibility.md`
+folds in here (module-folder convention).
+
+**Registry & profiles**
+
+- `behaviorFor("spider")` ⇒ `roles: ["flank"]`; `behaviorFor("enderman")` ⇒
+  `roles: ["utility"]`; both appended after the M3 order (append-only).
+- `MobState.variant = "baby"` (zombie) resolves the raider profile with
+  `roles: ['flank','shield','any']`; adult zombie unaffected.
+
+**Pattern selection (pure, terrain-driven)**
+
+- `selectPattern`: open ⇒ full cage; wall ⇒ wall-off-exit; cave (ceiling ≤6)
+  ⇒ ceiling dome; fluid nearby ⇒ `null` — caller degrades, never partial.
+
+**Plausibility rules (each rule, each case)**
+
+- Whitelist ∩ present-within-16 filtering; whitelist-empty neighborhood ⇒
+  plan `null` (never partial placement). Desert fixture yields sand-only,
+  cave fixture stone-only — terrain shapes the box (07).
+- Reach chains: first cell ≤4 euclidean; a later cell >4 from the enderman is
+  accepted **iff** adjacent to a previously placed cell; else rejected.
+- Floating support: unsupported cell >1 above ground rejected unless supported
+  later in the same plan; roof-before-walls order rejected or reordered.
+- Exclusions: cell inside the player hitbox rejected; water-source conflict
+  rejected; only air→whitelist adds.
+- Rate limit: 10-cell plan schedules ≥40t (schedule arithmetic).
+- Teardown: `reverseOnExit` is the exact reverse of the placement ledger
+  (order-asserted) — the M4 gate's clean-reverse lock.
+
+**Deterrence & failure (clock-driven pure math)**
+
+- `observed`: crosshair dot > 0.95 within 16 ⇒ suspend; suspension >100t ⇒
+  broken flag; dot below threshold or beyond 16 ⇒ placement proceeds.
+- `minedThrough`: placed-count drop ⇒ pattern-switch signal (`wall`)
+  (detection is pure given the ledger; the switch decision is the caller's).
+
+**Spider geometry**
+
+- `orbitSlot(n, total)`: two spiders get opposite slots; three distribute
+  evenly; deterministic for any (n, total).
+- `watched`: true only when dot > threshold AND within 16 — never while the
+  strat holds a frozen spider (push helpers gate on it).
+- `wallClimbTarget`: fluid face / face >8 / no headroom ⇒ `null`; valid face
+  returns the re-lock target.
+- `gazeLurk` is a no-op (call it — no ops fire; the by-design law as a test).
+
+**Baby raider (pure helpers)**
+
+- `gapFits` matrix: baby passes 1-wide AND 1-high; spider 1-high only;
+  adult 1-wide only (hitbox law, 09).
+- `dartPlan`/`decoyOrbitSlot`: deterministic under injected `mulberry32`;
+  burst-tier params asserted (≤2× cap).
+- `ride` availability: spider present + interop flag on ⇒ mount; flag off or
+  no spider ⇒ solo-harass degrade (the strat's branch input).
+
+**Structural**
+
+- Source-level: `mobs/enderman.ts` exports no velocity-returning function
+  (vanilla-teleport-only law); no hardcoded whitelist anywhere in the folder
+  (the tag is injected — datapack-safe).

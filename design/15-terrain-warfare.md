@@ -84,6 +84,7 @@ type ReachClass =
   | 'squeeze'   // 1-block gap / 1-high crawl (baby, spider) reaches it
   | 'climb'     // wall-climb + ladder-jump reaches it (spider/baby kit)
   | 'boost'     // blast-boost or enderman step-pyramid reaches it
+  | 'bridge'    // enderman-built path — exists only with an enderman in the squad
   | 'plunge'    // nobody walks there, but plunging fire (§7) covers it
   | 'sealed';   // neither body nor fire solution exists
 ```
@@ -98,6 +99,40 @@ type ReachClass =
   physical presence is not a candidate when `ReachClass = 'plunge' | 'sealed'`;
   a strat whose steps are fire-only is *penalized* when bodies could reach
   (why siege a guy you can just chase?).
+
+### The bridge rung — when the squad builds a path instead of jumping one
+
+Sky-bases, moats, and raised far targets are ReachClass cases, not pathfinding
+problems: the solver answers *can a body reach the player, and by what*.
+`bridge` sits between `boost` and `plunge` — building is the athletic-expensive
+answer (rate-limited ≤1/4t per enderman, visible, gaze-suspendable), so it only
+outranks "nobody reaches physically." Three gates, all pure:
+
+1. **Composition** — the rung exists only when the squad holds an enderman.
+   None ⇒ the solver falls through to `plunge`/`sealed` and §6 decides; a
+   sky-base without an enderman is a plunging-fire/bait-out problem, not a
+   bridging one.
+2. **Geometry** — buildability under 07: whitelist ∩ present-within-16 **along
+   the route**. A void route is unbridgeable (nothing to place) — the natural
+   limiter; getting *up* to height is the step-pyramid/pillar case, horizontal
+   spans need material near the line.
+3. **Attention** — bridging is scheduled only while the squad holds the
+   player's gaze elsewhere (bait-box, 05). The vanilla look rule suspends
+   placement on sight — never bridge under a watched enderman.
+
+Cost model: the solver returns the class **plus an estimated tick cost**
+(`cells × 4t` + travel); scoring prefers any cheaper physical reach that exists.
+`bridge` wins when every class above it fails with an enderman present, or when
+the built route is cheaper than the §6 breach ladder (rung-3 vs rung-1 compare).
+
+**Buried targets are never bridged or dug.** Mobs never mine — no block break
+outside explosions; digging reads as griefing, breach reads as spectacle. An
+underground base resolves to `plunge`/`sealed` → §6: breach the soft wall, or
+seal-out the exits — the player digs *our* way out.
+
+Execution side: `mobs/boxplan.ts` `routePlan` (M4 WP2) — the solver decides
+*when* to bridge, the enderman behavior decides *how* (07 rules, exact-reverse
+teeardown).
 
 ## 4. Enderman block handling — put **and take**
 
