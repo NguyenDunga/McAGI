@@ -49,7 +49,8 @@ function guard(fn: () => void): void {
     try {
         fn();
     } catch (err) {
-        console.error("[mcagi] op failed (fail-open):", err);
+        // one arg only — KubeJS ConsoleJS.error(string) rejects (string, object)
+        console.error("[mcagi] op failed (fail-open): " + String(err));
     }
 }
 

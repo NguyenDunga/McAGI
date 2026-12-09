@@ -64,7 +64,9 @@ function brainCtx(tick: number, cfg: Config, ops?: EntityOps): BrainCtx {
         tick,
         ops,
         logError: (squad, where, err) => {
-            console.error(`[mcagi] ${tick} brain ${squad.id} ${where}:`, err);
+            // KubeJS ConsoleJS.error takes ONE arg (proven live — 2-arg call
+            // threw EvaluatorException from inside the catch, killing the tick)
+            console.error(`[mcagi] ${tick} brain ${squad.id} ${where}: ${String(err)}`);
         },
     };
 }
