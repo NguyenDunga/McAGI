@@ -10,8 +10,6 @@
 import { NULL_OPS, type EntityOps } from "../primitives/_types.js";
 import type { Uuid } from "../state/state.js";
 
-declare var Java: { loadClass(fqn: string): any };
-
 /** Minimal structural view of a server entity — the only shape main.ts and
  * the ops seam assume. Cast at the KubeJS boundary; never verified here. */
 export interface EntityHandle {
@@ -24,10 +22,12 @@ export interface EntityHandle {
     isRemoved(): boolean;
     setTarget(target: unknown): void;
     // 1.21.1 has ONLY the Vec3 overload — (double,double,double) was removed
-    // (typings dump: single `setDeltaMovement(addend: $Vec3_)`; proven live).
-    // The argument must be a REAL Vec3 (Rhino never auto-converts JS objects).
+    // (typings dump + live proof). Rhino can't build a Vec3 from JS (statics
+    // don't resolve on Java.loadClass) — so we SET via the entity's own
+    // Vec3 instance: cur.add(v.x-cur.x, …) yields exactly (v.x, v.y, v.z).
     setDeltaMovement(v: unknown): void;
-    getDeltaMovement(): { x: number; y: number; z: number };
+    /** A real Vec3 — instance methods (add/scale/…) are callable in Rhino. */
+    getDeltaMovement(): { x: number; y: number; z: number; add(x: number, y: number, z: number): unknown };
     discard(): void;
 }
 
@@ -69,19 +69,19 @@ export function buildOps(): EntityOps {
                 ent.setTarget(targetPlayerId !== null ? (playerEnts.get(targetPlayerId) ?? null) : null);
             }
         });
-    const V3 = Java.loadClass("net.minecraft.world.phys.Vec3");
+    const setMotionVec = (ent: EntityHandle, x: number, y: number, z: number): void => {
+        const cur = ent.getDeltaMovement(); // a real Vec3 instance
+        ent.setDeltaMovement(cur.add(x - cur.x, y - cur.y, z - cur.z));
+    };
     live.setMotion = (mobUid, v) =>
         guard(() => {
             const ent = mobEnts.get(mobUid);
-            if (ent !== undefined) ent.setDeltaMovement(V3.vec3(v.x, v.y, v.z));
+            if (ent !== undefined) setMotionVec(ent, v.x, v.y, v.z);
         });
     live.jump = (mobUid, power) =>
         guard(() => {
             const ent = mobEnts.get(mobUid);
-            if (ent !== undefined) {
-                const m = ent.getDeltaMovement();
-                ent.setDeltaMovement(V3.vec3(m.x, power, m.z));
-            }
+            if (ent !== undefined) setMotionVec(ent, 0, power, 0);
         });
     return live;
 }
