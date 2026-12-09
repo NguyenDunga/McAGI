@@ -29,10 +29,14 @@ export function runTick(tick: number, deps: TickDeps): void {
     rescoreClock(phase, deps);
 }
 
-/** L1 side: force-clear busy locks older than the TTL (fail-open, 14). */
+/** L1 side: force-clear stale busy locks + decay tech cooldowns (fail-open,
+ * 14; M2: techCd ticks down here — no primitive owns cooldown math). */
 export function sweepStaleBusy(tick: number): void {
     for (const m of mobs.values()) {
         if (m.busy && tick - m.busySinceTick > BUSY_TTL) m.busy = false;
+        for (const [k, v] of m.techCd) {
+            if (v > 0) m.techCd.set(k, v - 1);
+        }
     }
 }
 

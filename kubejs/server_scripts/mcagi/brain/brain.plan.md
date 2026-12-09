@@ -59,3 +59,14 @@ no group terms (19).
 - [ ] Size rule green (`npm run build` proves). [ ] Zero KubeJS imports.
 - [ ] 02 invariants enforced at rescan. [ ] No deadlock: timeout or exit on
       every phase.
+
+---
+
+# M2 section — the ops seam (WP2)
+
+`BrainCtx` gained `ops?: EntityOps` (default `NULL_OPS`); `runBrainPass` /
+`tickOneSquad` take an optional ops argument threaded to `StepCtx.ops` —
+`main.ts` will inject the real implementation (pending typings). Pure layers
+never see entities. `makeCtx` fills `ctx.ops`. No other loop semantics
+changed; M1 suite passes unmodified except M2-key isolation (`setStrat` off
+in `beforeEach` — real strats out-weight probe strats by design).

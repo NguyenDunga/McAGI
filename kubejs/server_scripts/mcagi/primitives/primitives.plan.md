@@ -12,8 +12,9 @@ primitives/
   aggro.ts     — L1: reaction gate + lock helper (execution = ops.setTarget)
   arrow.ts     — L2: ARROW_CONSTS, simulate/simulatePath/apexOf,
                  solveBallistics (flattenest within tolerance)
-  volley.ts     — L2: burst schedule (one arrow/cycle, i-frame-spaced arrivals),
-                 lofted (high) arc, triple gate
+  volley.ts     — L2 aim: predictPos, knockbackShift, triple gate
+  burst.ts      — L2 schedule: burstPlan, loftedAbove (split from volley.ts
+                  by the 120-line rule — same job)
   rotation.ts  — L3: lookAngles, delta batching, human-error spread
   motion.ts    — L4: clampNudge, strafeOrbitVel, backpedalVel, jumpVel,
                  solveFling (launcher-side creeper solver)
@@ -65,7 +66,7 @@ hold entity handles. `NULL_OPS` = all five no-ops (test default).
   zero-velocity shot, never NaN; unreachable ⇒ `null` (caller degrades,
   never fires blind).
 
-## `volley.ts` — burst schedule (double/triple choreography)
+## `volley.ts` + `burst.ts` — burst choreography (split by the size rule)
 
 A volley is a **burst, not a salvo** (03 L2, revised twice): arrows release
 **one at a time** on consecutive attack cycles, each after its own draw;

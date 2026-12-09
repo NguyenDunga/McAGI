@@ -132,4 +132,13 @@ down · two-client pass · build/test green · packaged instance boots clean.
   the previous 1–3t "cluster" would have landed arrows inside the vanilla
   10t invulnerability window (zero damage). Specs + M2 plans updated in the
   same change.
-- _(next: M2 code gate + perf-gate measurement)_
+- **2026-12-09 — M2 code gate passed.** `npm run build` ✓ (check-limits +
+  tsgo) · `npm test` ✓ **110/110** (state 9, config 8, strat 16, brain 21,
+  tick 10, primitives 29, mobs 17). Landed: ops seam (`EntityOps`/`NULL_OPS`,
+  `StepCtx.ops`), primitives (solver + burst + rotation + motion + aggro),
+  mobs (zombie lane, skeleton burst brain), strats `zombie` / `skeleton` /
+  `zombie_skeleton`, `PlayerState.knockbackRes`, tech-cd decay in tick.
+  Review find encoded in `strat.plan.md`: repeating beats live in ONE looping
+  step (a never-completing step starves everything behind it).
+  Perf gate still 🚧 (arena, T1/T2 blocked on typings refresh).
+- _(next: M2 perf-gate measurement at the arena)_

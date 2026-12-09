@@ -116,6 +116,28 @@ describe("L1 reaction gate", () => {
     });
 });
 
+describe("tech cooldown decay (M2)", () => {
+    it("techCd ticks down once per runTick and never goes negative", () => {
+        const m = makeMob("zombie");
+        m.techCd.set("volley", 3);
+        runTick(1, deps());
+        expect(m.techCd.get("volley")).toBe(2);
+        runTick(2, deps());
+        runTick(3, deps());
+        expect(m.techCd.get("volley")).toBe(0);
+        runTick(4, deps());
+        expect(m.techCd.get("volley")).toBe(0);
+    });
+
+    it("decay runs even when disabled (fail-open, same sweep as busy)", () => {
+        current.enabled = false;
+        const m = makeMob("zombie");
+        m.techCd.set("volley", 2);
+        runTick(10, deps());
+        expect(m.techCd.get("volley")).toBe(1);
+    });
+});
+
 describe("isolation", () => {
     it("runTick mutates nothing outside state + deps spies", () => {
         makeMob("zombie");

@@ -14,6 +14,8 @@ import { pickBest, score } from "./scoring.js";
 export interface BrainCtx {
     cfg: import("../config/config.js").Config;
     tick: number;
+    /** M2 ops seam — threaded to StepCtx.ops (default NULL_OPS). */
+    ops?: import("../primitives/_types.js").EntityOps;
     logError(squad: SquadState, where: string, err: unknown): void;
 }
 

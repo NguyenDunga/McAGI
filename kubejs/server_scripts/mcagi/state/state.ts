@@ -1,6 +1,5 @@
 /**
- * state.ts — ⭐ single source of truth (design/02). Every mutable value is
- * declared here; bottom data layer (imports nothing from layers above).
+ * state.ts — ⭐ single source of truth (design/02). Bottom data layer.
  */
 
 export type Uuid = string;
@@ -78,6 +77,7 @@ export interface PlayerState {
     velocity: Vec3;
     group: number; // -1 = unclustered — inert in M1 (19)
     heldItem: string | null;
+    knockbackRes: number; // 0..1 — M2 burst aim through hit knockback (03 L2)
 }
 
 export interface TelemetryEntry {

@@ -3,6 +3,7 @@
  * No logic — only the contracts every strat file implements against.
  */
 import type { MobState, PlayerState, Role, SquadState, TerrainBonus } from "../state/state.js";
+import type { EntityOps } from "../primitives/_types.js";
 
 export interface StepCtx {
     squad: SquadState;
@@ -20,6 +21,9 @@ export interface StepCtx {
     group(): PlayerState[];
     /** M1: inert (19) — always returns the focus target. */
     assigneeFor(mob: MobState): PlayerState;
+    /** M2: the execution seam — plans reach the world ONLY through this
+     * (main.ts implements; NULL_OPS headless). design/03 + plans/M2. */
+    ops: EntityOps;
 }
 
 export interface StepDef {

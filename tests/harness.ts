@@ -19,6 +19,7 @@ import {
     type Vec3,
 } from "../kubejs/server_scripts/mcagi/state/state.js";
 import type { StepCtx, StepDef } from "../kubejs/server_scripts/mcagi/strat/_types.js";
+import { NULL_OPS, type EntityOps } from "../kubejs/server_scripts/mcagi/primitives/_types.js";
 import { tickOneSquad } from "../kubejs/server_scripts/mcagi/brain/index.js";
 import { current as cfg, resetConfig } from "../kubejs/server_scripts/mcagi/config/config.js";
 
@@ -81,6 +82,7 @@ export function makePlayer(id: Uuid = "player-1", pos: Vec3 = { x: 0, y: 0, z: 0
         velocity: { x: 0, y: 0, z: 0 },
         group: -1,
         heldItem: null,
+        knockbackRes: 0,
     };
     players.set(id, p);
     return p;
@@ -130,11 +132,38 @@ export function mulberry32(seed: number): () => number {
 }
 
 /** Drive one squad's brain loop for n phases (leader-phase agnostic). */
-export function runPhases(squad: SquadState, n: number, clock = stepClock(), useCfg = cfg): void {
+export function runPhases(
+    squad: SquadState,
+    n: number,
+    clock = stepClock(),
+    useCfg = cfg,
+    ops?: EntityOps,
+): void {
     for (let i = 0; i < n; i++) {
         clock.advance(1);
-        tickOneSquad(squad.id, clock.tick(), useCfg);
+        tickOneSquad(squad.id, clock.tick(), useCfg, ops);
     }
+}
+
+export interface OpsSpyCalls {
+    setTarget: Array<{ mobUid: number; target: Uuid | null }>;
+    shootArrow: Array<{ mobUid: number; from: Vec3; v: Vec3 }>;
+    lookAt: Array<{ mobUid: number; yaw: number; pitch: number }>;
+    setMotion: Array<{ mobUid: number; v: Vec3 }>;
+    jump: Array<{ mobUid: number; power: number }>;
+}
+
+/** Recording EntityOps — strat/mob tests assert ops calls, never the game. */
+export function spyOps(): EntityOps & { calls: OpsSpyCalls } {
+    const calls: OpsSpyCalls = { setTarget: [], shootArrow: [], lookAt: [], setMotion: [], jump: [] };
+    return {
+        calls,
+        setTarget: (mobUid, target) => calls.setTarget.push({ mobUid, target }),
+        shootArrow: (mobUid, from, v) => calls.shootArrow.push({ mobUid, from, v }),
+        lookAt: (mobUid, yaw, pitch) => calls.lookAt.push({ mobUid, yaw, pitch }),
+        setMotion: (mobUid, v) => calls.setMotion.push({ mobUid, v }),
+        jump: (mobUid, power) => calls.jump.push({ mobUid, power }),
+    };
 }
 
 export interface StepSpies {
@@ -181,7 +210,7 @@ export function spyStep(
     };
 }
 
-export function makeCtx(squad: SquadState, tick = 0): StepCtx {
+export function makeCtx(squad: SquadState, tick = 0, ops: EntityOps = NULL_OPS): StepCtx {
     return {
         squad,
         stepIndex: squad.stepIndex,
@@ -192,5 +221,6 @@ export function makeCtx(squad: SquadState, tick = 0): StepCtx {
         terrain: squad.terrain,
         group: () => [players.get(squad.target ?? "") as PlayerState],
         assigneeFor: () => players.get(squad.target ?? "") as PlayerState,
+        ops,
     };
 }

@@ -4,6 +4,7 @@
  */
 import { mobs, players, squads, telemetryLog, type MobState, type SquadState } from "../state/state.js";
 import type { StepCtx } from "../strat/_types.js";
+import { NULL_OPS } from "../primitives/_types.js";
 import type { BrainCtx } from "./loop.js";
 
 export function memberMobs(squad: SquadState): MobState[] {
@@ -23,6 +24,7 @@ export function makeCtx(squad: SquadState, ctx: BrainCtx): StepCtx {
         terrain: squad.terrain,
         group: () => (target ? [target] : []), // M1: inert (19)
         assigneeFor: () => target, // M1: inert (19)
+        ops: ctx.ops ?? NULL_OPS, // M2 seam — headless default
     };
 }
 

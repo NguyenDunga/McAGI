@@ -29,13 +29,16 @@ Consequence: every M2 behavior is unit-testable headless — tests assert the
 
 | WP | Module folder | Plan / test docs | Delivers |
 |---|---|---|---|
-| WP1 | `primitives/` | `primitives.plan.md` / `primitives.test.md` | `_types.ts` (ops port), `arrow.ts` (solver + regression lock), `volley.ts` (double geometry, triple gate), `rotation.ts`, `motion.ts` (incl. fling solver), `aggro.ts` (L1 gate) |
+| WP1 | `primitives/` | `primitives.plan.md` / `primitives.test.md` | `_types.ts` (ops port), `arrow.ts` (solver + regression lock), `volley.ts` + `burst.ts` (burst schedule, triple gate), `rotation.ts`, `motion.ts` (incl. fling solver), `aggro.ts` (L1 gate) |
 | WP2 | `tick/` + `brain/` | appended sections in `tick.plan.md`, `brain.plan.md` | tech-cd decay in `tick.ts`; `ops` threading through `BrainCtx`/`StepCtx`; harness `spyOps` + `runPhases` ops param |
 | WP3 | `mobs/` | `mobs.plan.md` / `mobs.test.md` | `_types.ts` (MobBehavior/MobCtx/Quirk), `zombie.ts` (lane geometry), `skeleton.ts` (range controller + volley helper), `index.ts` registry |
 | WP4 | `strat/` | appended section in `strat.plan.md` | `strat/zombie.ts`, `strat/skeleton.ts`, `strat/zombie_skeleton.ts`; registry append (order = tie-break) |
 
-Dependency direction: WP1 → WP2 → WP3 → WP4. `strat/*` and `mobs/*` never
-import each other — strats compose mob helpers + primitives directly.
+Dependency direction: WP1 → WP2 → WP3 → WP4. **M2 clarification (settled):**
+strats may import **pure helpers** from `mobs/*` (no cycle — mobs never import
+strats; the "helpers only through the runner" line in `mobs/README.md` applies
+to the full design/12 runner era). Mob↔mob and strat↔strat imports stay
+forbidden.
 
 ## Scope boundaries (what M2 deliberately does NOT do)
 
@@ -60,10 +63,8 @@ import each other — strats compose mob helpers + primitives directly.
 
 ## Gate
 
-- [ ] `npm run build` ✓ (size rule 120/60 + typecheck).
-- [ ] `npm test` ✓ — new suites: `primitives/`, `mobs/`; extended: `strat/`,
-      `tick/`. Every `tests/ballistics.md` case either green or explicitly
-      marked deferred-with-reason in `primitives.test.md`.
-- [ ] Perf gate (🚧 arena): 20-mob combat ≤ ~10% tick budget → record
-      companion-mod decision in `MILESTONES.md`.
-- [ ] Decision-log line in `OUTLINE.md` (ops seam) — appended with this plan.
+- **Gate** — [x] `npm run build` ✓ (size rule + typecheck).
+  [x] `npm test` ✓ 110/110 — `tests/ballistics.md` cases all green except the
+  telemetry fit (deferred with reason: VERIFY #4 fixture owed; constants
+  regression-locked meanwhile). [ ] Perf gate (🚧 arena). [x] `OUTLINE.md`
+  ops-seam + burst decisions logged.

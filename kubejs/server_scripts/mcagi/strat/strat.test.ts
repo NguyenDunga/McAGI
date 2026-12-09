@@ -4,7 +4,8 @@
  */
 import { describe, expect, it, beforeEach } from "vitest";
 import { byKey, candidates, STRATS } from "./index.js";
-import { setStrat } from "../config/config.js";
+import { current as cfg, setStrat } from "../config/config.js";
+import { resetBursts } from "../mobs/skeleton.js";
 import type { StratDef } from "./_types.js";
 import {
     makeMob,
@@ -12,12 +13,16 @@ import {
     makeSquad,
     resetAll,
     runPhases,
+    spyOps,
     spyStep,
     stepClock,
     type StepSpies,
 } from "../../../../tests/harness.js";
 
-beforeEach(() => resetAll());
+beforeEach(() => {
+    resetAll();
+    resetBursts();
+});
 
 describe("registry", () => {
     it("contains dummy exactly once; byKey round-trips", () => {
@@ -55,13 +60,15 @@ describe("candidates()", () => {
         expect(candidates(squad).map((s) => s.key)).toContain("dummy");
     });
 
-    it("only range members ⇒ filtered (missing required shield)", () => {
-        expect(candidates([makeMob("skeleton")])).toHaveLength(0);
+    it("only range members ⇒ dummy filtered; the M2 `skeleton` strat is the candidate", () => {
+        const keys = candidates([makeMob("skeleton")]).map((s) => s.key);
+        expect(keys).not.toContain("dummy");
+        expect(keys).toContain("skeleton");
     });
 
-    it("kill switch off ⇒ filtered", () => {
+    it("kill switch off ⇒ that strat filtered (others survive)", () => {
         setStrat("dummy", false);
-        expect(candidates([makeMob("zombie")])).toHaveLength(0);
+        expect(candidates([makeMob("zombie")]).map((s) => s.key)).not.toContain("dummy");
     });
 
     it("empty members ⇒ empty, no throw", () => {
@@ -70,7 +77,15 @@ describe("candidates()", () => {
 });
 
 describe("dummy lifecycle (runPhases)", () => {
+    // pin the registry to dummy — M2 strats out-weight it by design
+    const dummyOnly = () => {
+        setStrat("zombie", false);
+        setStrat("skeleton", false);
+        setStrat("zombie_skeleton", false);
+    };
+
     it("step 'approach' advances after 40 ticks of brain-phase time", () => {
+        dummyOnly();
         makePlayer("player-1", { x: 0, y: 0, z: 5 });
         const squad = makeSquad([makeMob("zombie")]);
         runPhases(squad, 60);
@@ -78,6 +93,7 @@ describe("dummy lifecycle (runPhases)", () => {
     });
 
     it("isBroken trip (target > 64 away) ⇒ break to regroup", () => {
+        dummyOnly();
         makePlayer("player-1", { x: 100, y: 0, z: 0 });
         const squad = makeSquad([makeMob("zombie")]);
         runPhases(squad, 5);
@@ -86,6 +102,7 @@ describe("dummy lifecycle (runPhases)", () => {
     });
 
     it("'hold' never completes ⇒ timeout at 60 × cooldownMult × 2 ⇒ break", () => {
+        dummyOnly();
         makePlayer("player-1", { x: 0, y: 0, z: 1 });
         const squad = makeSquad([makeMob("zombie")]);
         squad.phase = "executing"; // jump straight into the hold step
@@ -110,5 +127,60 @@ describe("dummy lifecycle (runPhases)", () => {
         expect(spies.enter).toBe(0);
         void strat;
         void stepClock();
+    });
+});
+
+describe("M2 strats (ops seam)", () => {
+    it("zombie commits and L1-locks the player through ops", () => {
+        makePlayer("player-1", { x: 0, y: 0, z: 5 });
+        const squad = makeSquad([makeMob("zombie")]);
+        const ops = spyOps();
+        runPhases(squad, 10, stepClock(), cfg, ops);
+        expect(ops.calls.setTarget.length).toBeGreaterThan(0);
+        expect(ops.calls.setTarget[0]!.target).toBe("player-1");
+    });
+
+    it("zombie approach advances to pressure on reach (dist ≤ 2.5)", () => {
+        makePlayer("player-1", { x: 0, y: 0, z: 1 });
+        const squad = makeSquad([makeMob("zombie")]);
+        runPhases(squad, 6, stepClock(), cfg, spyOps());
+        expect(squad.stepIndex).toBeGreaterThanOrEqual(1);
+    });
+
+    it("skeleton fires spaced burst arrows through ops (different arcs)", () => {
+        makePlayer("player-1", { x: 0, y: 0, z: 12 });
+        const squad = makeSquad([makeMob("skeleton")]);
+        const ops = spyOps();
+        runPhases(squad, 100, stepClock(), cfg, ops);
+        expect(ops.calls.shootArrow.length).toBeGreaterThanOrEqual(2);
+        const [a, b] = ops.calls.shootArrow.map((c) => c.v);
+        expect(a).toBeDefined();
+        expect(b).toBeDefined();
+        expect(a!.y).not.toBeCloseTo(b!.y, 6); // high vs low arc
+        expect(ops.calls.lookAt.length).toBeGreaterThanOrEqual(2);
+    });
+
+    it("zombie_skeleton outscores solos; both members lock; volley + lane motion fire", () => {
+        makePlayer("player-1", { x: 0, y: 0, z: 12 });
+        const squad = makeSquad([makeMob("zombie"), makeMob("skeleton")]);
+        const ops = spyOps();
+        runPhases(squad, 200, stepClock(), cfg, ops);
+        expect(squad.stratKey === "zombie_skeleton" || squad.phase !== "scoring").toBe(true);
+        expect(new Set(ops.calls.setTarget.map((c) => c.mobUid)).size).toBe(2);
+        expect(ops.calls.shootArrow.length).toBeGreaterThanOrEqual(1);
+        expect(ops.calls.setMotion.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it("kill switch: zombie_skeleton off ⇒ the pair falls back to a solo strat", () => {
+        setStrat("zombie_skeleton", false);
+        makePlayer("player-1", { x: 0, y: 0, z: 12 });
+        const squad = makeSquad([makeMob("zombie"), makeMob("skeleton")]);
+        runPhases(squad, 6, stepClock(), cfg, spyOps());
+        expect(squad.stratKey).toBe("skeleton"); // higher solo weight wins
+    });
+
+    it("registry: M2 keys present, order append-only after dummy", () => {
+        expect(STRATS.map((s) => s.key)).toEqual(["dummy", "zombie", "skeleton", "zombie_skeleton"]);
+        expect(byKey("zombie_skeleton")?.baseWeight).toBe(18);
     });
 });

@@ -8,8 +8,12 @@ import { isStratEnabled } from "../config/config.js";
 import type { MobState, Role } from "../state/state.js";
 import type { StratDef } from "./_types.js";
 import { dummy } from "./dummy.js";
+import { skeleton } from "./skeleton.js";
+import { zombie } from "./zombie.js";
+import { zombieSkeleton } from "./zombie_skeleton.js";
 
-export const STRATS: readonly StratDef[] = [dummy];
+// APPEND-ONLY. M2 order: dummy → zombie → skeleton → zombie_skeleton.
+export const STRATS: readonly StratDef[] = [dummy, zombie, skeleton, zombieSkeleton];
 
 export function byKey(key: string): StratDef | null {
     return STRATS.find((s) => s.key === key) ?? null;

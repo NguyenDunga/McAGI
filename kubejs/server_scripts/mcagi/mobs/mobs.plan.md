@@ -16,6 +16,8 @@ mobs/
 
 `creeper.ts` / `spider.ts` / `enderman.ts` are **M3/M4** — not created here.
 Mobs never import each other; both files import `primitives/*` + `state` only.
+Strats may import these **pure helpers** (M2 clarification — no cycle; see
+`plans/M2/README.md`).
 
 ## Purity law
 

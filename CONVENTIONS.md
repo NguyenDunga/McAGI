@@ -17,7 +17,9 @@ never sideways.
   game APIs. Everything else is plain TS over injected state, so vitest runs
   without a server. Violating this makes a file untestable — that is the bug.
 - **Dependency rules** (`design/01`): `state.ts` imports nothing from layers
-  above; no cycles. `strat/*` and `mobs/*` never import each other.
+  above; no cycles. `strat/*` and `mobs/*` never import each other — **M2 clarification:** strats
+may import *pure helpers* from `mobs/*` (no cycle; the runner-era rule in
+`mobs/README.md` sharpens this later); mob↔mob and strat↔strat stay forbidden.
 - **Vec3 law:** plain `{x,y,z}` objects in all logic; conversion to Java
   vectors happens only at the primitive boundary.
 - **No terrain/entity re-lookups in steps** — read the squad's cached

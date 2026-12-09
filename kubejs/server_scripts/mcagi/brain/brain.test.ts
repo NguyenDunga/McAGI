@@ -3,9 +3,9 @@
  * (lifted 1:1 from tests/commit-loop.md). The M1 acceptance suite.
  * Pure logic over mock state via runPhases — no game imports.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mobs, players, squads, type MobState } from "../state/state.js";
-import { current } from "../config/config.js";
+import { current, setStrat } from "../config/config.js";
 import { bindRoles, preferredRole } from "./roles.js";
 import { rescan, selfHeal } from "./index.js";
 import { STRATS } from "../strat/index.js";
@@ -32,6 +32,12 @@ afterEach(() => {
     registry.length -= injected.length;
     injected.length = 0;
     resetAll();
+});
+
+// M2 isolation: the probe strats here predate the real catalog — the M2
+// keys out-weight them, so this M1 suite runs against a dummy-only registry.
+beforeEach(() => {
+    for (const k of ["zombie", "skeleton", "zombie_skeleton"]) setStrat(k, false);
 });
 
 function spyStrat(key: string, steps: StratDef["steps"]): StratDef {
