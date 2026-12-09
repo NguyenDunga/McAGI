@@ -10,6 +10,8 @@
 import { NULL_OPS, type EntityOps } from "../primitives/_types.js";
 import type { Uuid } from "../state/state.js";
 
+declare var Java: { loadClass(fqn: string): any };
+
 /** Minimal structural view of a server entity — the only shape main.ts and
  * the ops seam assume. Cast at the KubeJS boundary; never verified here. */
 export interface EntityHandle {
@@ -21,7 +23,10 @@ export interface EntityHandle {
     getZ(): number;
     isRemoved(): boolean;
     setTarget(target: unknown): void;
-    setDeltaMovement(x: number, y: number, z: number): void;
+    // 1.21.1 has ONLY the Vec3 overload — (double,double,double) was removed
+    // (typings dump: single `setDeltaMovement(addend: $Vec3_)`; proven live).
+    // The argument must be a REAL Vec3 (Rhino never auto-converts JS objects).
+    setDeltaMovement(v: unknown): void;
     getDeltaMovement(): { x: number; y: number; z: number };
     discard(): void;
 }
@@ -64,17 +69,18 @@ export function buildOps(): EntityOps {
                 ent.setTarget(targetPlayerId !== null ? (playerEnts.get(targetPlayerId) ?? null) : null);
             }
         });
+    const V3 = Java.loadClass("net.minecraft.world.phys.Vec3");
     live.setMotion = (mobUid, v) =>
         guard(() => {
             const ent = mobEnts.get(mobUid);
-            if (ent !== undefined) ent.setDeltaMovement(v.x, v.y, v.z);
+            if (ent !== undefined) ent.setDeltaMovement(V3.vec3(v.x, v.y, v.z));
         });
     live.jump = (mobUid, power) =>
         guard(() => {
             const ent = mobEnts.get(mobUid);
             if (ent !== undefined) {
                 const m = ent.getDeltaMovement();
-                ent.setDeltaMovement(m.x, power, m.z);
+                ent.setDeltaMovement(V3.vec3(m.x, power, m.z));
             }
         });
     return live;
