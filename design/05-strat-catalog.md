@@ -40,8 +40,11 @@ target player; all movement is L4; arrows are L2; detonations L5.
 1. Keep 10–14 blocks: L4 strafe-circle at radius 12; backpedal impulse when
    player <7.
 2. Every `cooldown_mult·40t`: L2 **volley** at predicted pos — default double
-   (high + low, same point); triple when the tracking window ≥ `predictWindow`
-   (03-*.md). Vanilla draw sound = tell. Broken if LOS lost >2s (vanilla rule).
+   **burst** (two arrows, one at a time per draw — low then high arc to the
+   same point; arrivals one i-frame window apart so each lands as the previous
+   damage registers; beat 2 aimed through beat 1's expected knockback); triple
+   when the tracking window ≥ `predictWindow` (03-*.md). Vanilla draw sound =
+   tell of every arrow. Broken if LOS lost >2s (vanilla rule).
 
 ### `creeper` (solo) — *Lurker*
 1. L1 lock, approach; no early detonation (save for strats). If cornered

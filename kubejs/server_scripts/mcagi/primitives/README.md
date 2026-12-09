@@ -8,7 +8,7 @@ internals directly; only through these. Bottom of the dependency graph
 | # | Module | Gives us |
 |---|--------|----------|
 | L1 | `aggro.ts` | `forceTarget(mob, target)` — cross-species targeting via `setTarget`; reaction-latency gate from config |
-| L2 | `arrow.ts` | Ballistic solver (`solveBallistics`, pure, vitest-locked) + `shootAt` / `volley` (double = high+low to one predicted point; triple gated on `predictWindow` tracking confidence) |
+| L2 | `arrow.ts` | Ballistic solver (`solveBallistics`, pure, vitest-locked) + `shootAt` / `volley` (**burst** — one arrow at a time per draw on different arcs, arrivals one i-frame window apart so damage lands back-to-back; hit-reactive aim through expected knockback; triple gated on `predictWindow` tracking confidence) |
 | L3 | `rotation.ts` | `lookAt` wrapper — delta-batched (>2° only), human-error spread ±1.5° at tiers 1–2 |
 | L4 | `motion.ts` | `setMotion` (clamped to `maxNudgeSpeed`), `strafeOrbit`, `jump` (on-demand parkour for every mob), `flingCreeper` launcher-side solver |
 | L5 | `fuse.ts` | `prime(creeper, ticks)` + `charge` (tier ≥4 gate) |
@@ -37,7 +37,9 @@ knockback. Any blast doubles as a vanilla-knockback **boost pad** for allies.
 
 - `lookAt` ≥1 tick before `shootAt` so the draw animation sells the aim;
   skeleton draw sound / creeper hiss stay vanilla (free tells).
-- Volley cooldown gates per volley (`40·cooldownMult`), not per arrow.
+- Volley cooldown gates per burst (`40·cooldownMult`), not per arrow; burst
+  arrows release one at a time (`volleySpreadTicks`), arrivals one i-frame
+  window apart (each lands as damage registers), beat 2+ knockback-reactive.
 - A creeper in flight carries `busy = true` until landing/explode so
   choreography doesn't fight physics.
 

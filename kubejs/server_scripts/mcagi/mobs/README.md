@@ -37,7 +37,8 @@ interface MobBehavior {
   `launch` (melee strike flings a primed creeper via motion-at-impact), blast-
   boost timing.
 - **skeleton** (range/anchor): `keepRange`, `takeHeight`, `crossfire` volley
-  sync, `doubleVolley` / `tripleVolley` (tracking-window gated), `arrowLaunch`.
+  sync, `doubleVolley` / `tripleVolley` (burst fire — one arrow per draw,
+  i-frame-spaced arrivals; tracking-window gated), `arrowLaunch`.
 - **creeper** (demo): **zero movement API** — inert ammunition, stationary
   prime → explode. `prime`/`charge` only; `hesitation` quirk at tiers ≤2.
 - **spider** (flank/wrapper): `gazeLurk` is a no-op by design (never fight the

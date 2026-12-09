@@ -49,7 +49,15 @@ export function shootAt(mob: MobState, target: PlayerState, opts: { spreadDeg?: 
 ```
 
 **Prediction:** player velocity sampled per tick (`players` map position delta).
-Flight time solved iteratively (2 passes suffice):
+**Prediction is hit-reactive:** a hit arrow knocks the player (vanilla bow
+knockback), so any beat fired after a hit predicts the position **including
+the expected knockback impulse** — `ARROW_KB` constants (provisional, arena-
+fitted + regression-locked like `ARROW_CONSTS`) scaled by the player's
+knockback resistance (`PlayerState.knockbackRes`, read via interop from
+effects/enchants; 0 default). Impulse decays with player friction; the model
+degrades gracefully — observed hits can refine it later (adaptation, 10), but
+the solver never *depends* on observation. Flight time solved iteratively
+(2 passes suffice):
 
 ```
 P(t) = pos + v·t + ½·g·t²      // solve t s.t. |P(t) − arrowRange(t)| minimized
@@ -66,25 +74,48 @@ simulation pass at runtime is unnecessary if the table fits.
 `shootAt` so the draw animation sells the aim; `playsound` skeleton-shoot cue
 stays vanilla (free tell). Cooldown gate: 1 arrow per `40·cooldownMult` ticks.
 
-**Multi-arrow volleys (general skeleton capability — every strat gets it free):**
+**Multi-arrow volleys — burst fire (general skeleton capability — every strat gets it free):**
 
 ```ts
-export function volley(mob: MobState, target: PlayerState, pattern: 'double'|'triple'): void
+export function volleyPlan(mob: MobState, target: PlayerState, pattern: 'double'|'triple'): BurstShot[]
 ```
 
-- **Double** — two solved trajectories to the *same* predicted point: the
-  steepest viable arc (**high**) and the flattest (**low**). Both spawn in one
-  brain pass, arriving within ~2t: the player must dodge on two axes at once,
-  and no single reaction covers both.
+A volley is a **burst, not a salvo**: arrows leave **one at a time, back to
+back on consecutive attack cycles**, each after its own full draw cycle — the
+vanilla draw sound is the tell of *every* arrow. Simultaneous release from one
+skeleton reads as a cheat and violates "vanilla-looking"; staggered rapid fire
+reads as a skeleton with a hot hand.
+
+- **Burst schedule** — computed up front (`burstPlan`): every arrow solves to
+  the *same* predicted point but with a **different arc** — first the flattest,
+  fastest (**low**), then the steepest viable (**high**); a triple's third
+  arrow targets the *post-dodge* point. Release spacing =
+  `volleySpreadTicks` (default 4t — one attack cycle).
+- **Hit-reactive aim** — beat *k* is aimed at the predicted position
+  **after the expected knockback from beats 1…k−1** (the model above): without
+  it, arrow 2 aims where the player *was* when arrow 1 connected and whiffs
+  off the knockback. `ARROW_KB × (1 − knockbackRes)` along the shot axis, plus
+  the vanilla vertical component; friction-decayed.
+- **i-frame spacing** — a damaged player is invulnerable 10 ticks (vanilla),
+  so arrows arriving within the window deal **zero** damage. Arrivals are
+  therefore spaced `PLAYER_IFRAME_GAP` (11t) apart: each arrow lands just as
+  the previous damage registers — chip damage **back-to-back with no recovery
+  gap**, and dodging one does not cover the next. A beat whose flight time
+  can't meet the gap is **dropped, never fired blind** (arrows landing in
+  i-frames are wasted arrows).
 - **Triple** — gated on prediction confidence: the continuous tracking window
   (LOS + velocity history in the `players` map) ≥ `predictWindow` ticks
   (config, 02-*.md). The third arrow targets the *post-dodge* point — where
-  the player lands after reacting to the double — completing the pincer.
-  Confidence short → degrade to double, never fire blind.
-- Cooldown gates **per volley**, not per arrow (1 volley per
+  the player lands after reacting to the first two. Confidence short →
+  degrade to double, never fire blind.
+- Cooldown gates **per burst**, not per arrow (1 burst per
   `40·cooldownMult` ticks). Sync bonus (04-*.md) counts volley members.
-- Choreography contract applies per volley (lookAt ≥1t before; draw sound is
-  the tell).
+- Choreography contract applies **per arrow** (lookAt ≥1t before each shot;
+  each shot carries its own draw sound).
+- **In-flight state** lives in the mob layer, keyed per skeleton; a strat
+  break drops the burst's remaining arrows — staggered singles are already the
+  named strike fallback (18 §2), so an interrupted burst degrades to ordinary
+  single-shot fire, never a partial cheat.
 
 ## L3 — Rotation (`rotation.ts` → `lookAt(mob, point)`)
 

@@ -40,7 +40,7 @@ means exactly this. Terms not listed here have no hidden meanings.
 | **Inert ammunition** | Law: a creeper never executes movement tech — 100% vanilla-stationary from prime → explode. |
 | **Launcher** | The *other* mob that moves a primed creeper by striking it (melee or arrow) so motion-at-impact reads as vanilla knockback. |
 | **Fling / motion-at-impact** | The launch mechanic: striker's hit applies the `flingCreeper`-solved velocity to the primed creeper. |
-| **Double / triple volley** | Skeleton default attack: two arcs (high+low) to one predicted point; triple adds the post-dodge arrow when the tracking window ≥ `predictWindow`. |
+| **Double / triple volley (burst)** | Skeleton default attack: two arrows fired one at a time (low then high arc) to one predicted point, arrivals spaced one i-frame window apart so each lands as the previous damage registers — chip damage back-to-back; beat 2+ aim is knockback-reactive (`ARROW_KB × (1 − knockbackRes)`); triple adds the post-dodge arrow when the tracking window ≥ `predictWindow`. Never a simultaneous salvo (non-vanilla), never i-frame-wasting. |
 | **Airburst** | Creeper detonated overhead via launcher arc. |
 | **Mortar** | Vertical pop + horizontal steer + overhead drop (skeleton_zombie_creeper). |
 | **Trapdoor** | Detonation under the player's feet destroying floor blocks (lava/ledge terrain). |

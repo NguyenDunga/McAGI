@@ -1,0 +1,135 @@
+# MILESTONES.md — Project Execution Ledger
+
+Status of the **entire making process**: pipeline, cross-cutting tracks,
+milestone cards, risk register, results log. `design/08` owns *what* each
+milestone is; this file owns *where we are and what unblocks what*;
+`plans/<M>/README.md` owns per-milestone work packages; `OUTLINE.md` owns
+settled decisions. Update at every milestone boundary and gate result.
+
+**Legend:** ✅ done · 🔶 in progress · ⬜ not started · 🚧 gated (named below)
+
+---
+
+## 1. Pipeline
+
+```
+design v1.2 ─► M0 proof ─► M1 brain core ─► M2 soft-command ─► M3 artillery
+  (✅ specs)     (✅ closed)   (🔶 code-done)    (🔶 open)         (⬜)
+                                                       │
+     release ◄── M5 polish ◄── M4.5 siege ◄── M4 utility ◄┘
+```
+
+Why this order: M0 proves every API name before code trusts one · M1's commit
+loop must exist before real strats are worth writing · M3's artillery executes
+through M2's ops seam and fling solver · M4's boxing/wrap score against M3's
+non-zero terrain · M4.5 sieges upgrade working M4 set plays · M5's weight
+decay needs telemetry from real strats and adaptation needs behaviors to
+react to.
+
+## 2. Cross-cutting tracks
+
+| Track | Owns | State |
+|---|---|---|
+| **T1 Arena** | `.server/` + `dev-instance/` world (design/08 §arena); every arena gate runs here | 🚧 `main/` wiring pending; `.server/` boots today |
+| **T2 Typings** | ProbeJS dump freshness; repo dump must be refreshed from the live 808-file dump (VERIFY #1); recorded in `typings/DUMPED-AGAINST.md` | 🚧 repo dump is the stub PoC — **the single biggest unblock** |
+| **T3 Perf** | 08 budget table enforced by code shape; **perf gate** after M2 (20-mob combat ≤ ~10% tick) → companion-mod hatch decision | ⬜ measured at M2 arena |
+| **T4 Telemetry** | `telemetryLog` fills from M1; boring-death metric + effective-weight decay (design/13) land M5; log-only until then | 🔶 log-only live |
+| **T5 Docs** | specs own *what*, `CONVENTIONS.md` owns *how*, plans own *order*; module done = spec/plan/test docs match code | ✅ per change |
+
+## 3. Milestone cards
+
+### M0 — Environment & levers proof — ✅ closed 2026-12-09
+
+Pinned stack booted; VERIFY #1–#16 answered or fallback-settled.
+**Result:** 7✅ / 8🔬 / 1⛔ / 2👤 (`design/VERIFY.md`) — design logic
+validated live. Key: cross-species `setTarget` (#2); blast knockback
+deterministic, carve stochastic (#14); reflection blocked, NBT/interop
+replacements pass (#16); baby+jockey (#7); carried-block round-trip (#13).
+**Residues carried forward:** #4 telemetry fixture (M2 constant fit) ·
+#6 collision (drift-cancel primary) · #8/#9/#10/#11/#15 (M3/M4) ·
+#17/#18 two-client (M5).
+
+### M1 — Brain core — 🔶 code-complete, arena pending
+
+Commit loop, dead-code-free by construction: `state/`, `config/`, `strat/`,
+`brain/`, `tick/` — 56 tests green, build clean.
+**Gates:** [x] build [x] tests [ ] `main/` 🚧 (T2) [ ] arena (T1).
+
+### M2 — Soft-command strats — 🔶 in progress
+
+`zombie`, `skeleton`, `zombie_skeleton`; L1–L4 through the **ops seam**
+(`plans/M2/README.md`); ballistic solver regression-locked; volleys are
+**bursts** (one arrow per draw, arrivals one i-frame window apart so damage
+lands back-to-back; salvo rejected as non-vanilla, solver knockback-reactive);
+triple-volley gate built, unfired until adaptation (M5).
+**Gates:** [ ] build [ ] tests [ ] perf gate measured → hatch decision here
+[ ] OUTLINE ops-seam line.
+
+### M3 — Artillery strats — ⬜
+
+L5 fuse (`setSwellDir` + NBT `Fuse`/`powered`, tier ≥4 charge — M0-proven);
+real terrain scan (≤40 spot probes, TerrainBonus leaves zero); fling solver
+goes live (`busy` in flight). Strats: `creeper`, `zombie_creeper`
+(launch/trapdoor), `skeleton_creeper` (airburst/line-clear),
+`skeleton_skeleton_creeper`, `skeleton_zombie_creeper` (mortar).
+**Gates:** build/tests · arena launches observed (±2t arrival) · scan ≤ budget.
+
+### M4 — Utility strats — ⬜
+
+`movement/` catalog (design/09); enderman boxing (design/07 plausibility);
+spider wrap (gaze-freeze exploited); baby raider + jockey; set plays
+`anvil_storm`/`full_web`; composite `full_squad`; all remaining v1.1 keys.
+**Catalog reaches 32.**
+**Gates:** build/tests · plausibility/movement/ghosting suites · arena one
+set play per family · catalog-count test = 32.
+
+### M4.5 — Siege & triples (catalog v1.2) — ⬜
+
+StructureProbe + ReachClass (design/15); chain-breach/funnel steps; enderman
+pickup/reclamation (#13); plunging-fire rule (#15 wall-clear fit); 8 siege/
+triple keys (design/16) + step upgrades to six v1.1 strats. **Catalog = 40.**
+**Gates:** build/tests · reachability suite · arena breach→plunge→seal-out ·
+catalog-count = 40.
+
+### M5 — Polish & release — ⬜
+
+Telemetry effective weights (design/13); adaptation loop live (design/10 —
+**triple volley fires for real here**); engagement map + multiplayer
+(design/19, VERIFY #17/#18 two-client); tier-5 stress; perf-gate verdict;
+docs; release as modpack instance.
+**Gates:** VERIFY all ✅ or fallback-recorded · boring-death metric trending
+down · two-client pass · build/test green · packaged instance boots clean.
+
+## 4. Risk register
+
+| Item | Blocks | Mitigation |
+|---|---|---|
+| Repo typings dump = stub PoC | `main.ts`, all in-game behavior, arena gates | Refresh from live dump (T2) — first action on a game machine |
+| `main.ts` unwritten | M1 close | Ops seam: all logic already written + tested headless; wiring is thin |
+| VERIFY #4 fixture missing | solver constants provisional | Constants regression-locked; fit swaps numbers, never solver code |
+| #6 no `setTeam` surface | ghosting fidelity | Drift-cancel primary (settled); `v06` probe optional |
+| KubeJS JS↔Java overhead unknown | companion-mod hatch | Perf gate at M2 arena; budgets enforced by shape meanwhile |
+| #17/#18 need 2nd client | M5 multiplayer | Solo regression is the guaranteed floor |
+
+## 5. Gate results log (append-only)
+
+- **2026-12-08/09 — M0 closed.** VERIFY 7✅/8🔬/1⛔/2👤; design logic
+  validated live; fallbacks settled (`design/VERIFY.md`).
+- **2026-12-09 — M1 code gate passed.** build ✓ · tests ✓ 56/56 (state 9,
+  config 8, strat 10, brain 21, tick 8). Arena pending — typings block.
+- **2026-12-09 — M2 opened.** Plans landed: `plans/M2/README.md`,
+  `primitives/` + `mobs/` plan/test pairs. Milestone plan indexes for M3–M5
+  written; `MILESTONES.md` established as the process ledger.
+- **2026-12-09 — volley semantics revised: burst fire.** Simultaneous
+  double-release rejected as non-vanilla (one draw = one arrow); arrows now
+  release one at a time per attack cycle on different arcs with clustered
+  arrivals (hits back-to-back). Settled in `OUTLINE.md`; 03/05/06 + GLOSSARY +
+  M2 plan docs updated in the same change.
+- **2026-12-09 — volley solver made hit-reactive.** Two gaps closed in 03 L2:
+  (1) beat 2+ now aims through beat 1's expected knockback
+  (`ARROW_KB × (1 − knockbackRes)`, friction-decayed; new `PlayerState.
+  knockbackRes`, default 0); (2) arrivals spaced one i-frame window (11t) —
+  the previous 1–3t "cluster" would have landed arrows inside the vanilla
+  10t invulnerability window (zero damage). Specs + M2 plans updated in the
+  same change.
+- _(next: M2 code gate + perf-gate measurement)_

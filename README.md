@@ -10,19 +10,20 @@ Brutally unfair, vanilla-looking, every death a spectacle.
 > **North star:** a boring death (creeper sneaks up, one-shot) is a design
 > failure, even if it kills.
 
-**Status:** spec-complete (design + per-file breakdowns). Implementation
-starts at milestone **M0** — see `design/08-perf-testing.md` and
-`design/VERIFY.md`.
+**Status:** M0 closed · M1 code-complete · M2 in progress — live status in
+`MILESTONES.md`; milestone plan indexes in `plans/M*/README.md`.
 
 ## How to navigate
 
 | Entry point | What it answers |
 |---|---|
 | `OUTLINE.md` | *What* the pack is + the settled decision index (never contradicted) |
+| `MILESTONES.md` | *Where we are* — pipeline, tracks, milestone cards, risk register, gate log |
 | `design/` | *How* — 15 specs; start with `design/README.md` for the reading order |
 | `GLOSSARY.md` | Every pack-specific term (ghosting, inert ammunition, wrap, anvil, …) |
 | `kubejs/` | The implementation tree — every folder has a README, every planned `.ts` has a same-named `.md` |
 | `tests/` | Vitest suite specs — one `.md` per planned test file, pure logic only |
+| `plans/M*/` | Per-milestone work-package indexes (M1–M5) |
 
 ## Hard rules (apply to every file in this repo)
 

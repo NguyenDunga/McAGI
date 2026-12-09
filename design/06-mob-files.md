@@ -51,11 +51,14 @@ Shared capabilities (all mobs, via L4):
   tiers 1–2, 0° at 4–5), then L2 on next pass. All ballistic math in
   `primitives/arrow.ts`.
 - `crossfire(partner)`: stagger offset ticks for volley sync (04-*.md sync bonus).
-- `doubleVolley(target)`: standard attack pattern — high + low arrows to the
-  same predicted point (L2 `volley`); two-axis dodge pressure on every cooldown.
+- `doubleVolley(target)`: standard attack pattern — a **burst** of two arrows
+  to the same predicted point (L2 `volleyPlan`): one at a time per draw cycle,
+  low arc then high, arrivals one i-frame window apart (each lands as the
+  previous damage registers) and beat 2 aimed through beat 1's expected
+  knockback; successive damage pressure on every cooldown.
 - `tripleVolley(target)`: fires only when the continuous tracking window ≥
-  `config.predictWindow` (02/03-*.md); adds the post-dodge arrow. Otherwise
-  falls back to double — never fires blind.
+  `config.predictWindow` (02/03-*.md); adds the post-dodge arrow as the
+  burst's third beat. Otherwise falls back to double — never fires blind.
 - `arrowLaunch(creeper, targetPos, fuseTicks)`: skeleton-as-launcher — arrow
   strike on a primed creeper + motion-at-impact (L4 `flingCreeper`) arcs it
   (airburst strats, 05-*.md).

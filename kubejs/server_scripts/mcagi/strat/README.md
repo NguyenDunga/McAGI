@@ -60,8 +60,9 @@ deadlock; breaks degrade, never crash the loop.
 - Terrain-awareness reads the squad's cached `TerrainBonus` (lavaNear, ledgeNear,
   coverInLane, openSky, enclosed, crowd) — never rescans terrain in a step.
 - Signature plays obey settled physics: creepers are inert (frozen from prime;
-  flinging is a *launcher's* job), skeletons double-volley by default and
-  triple on long prediction windows, spiders exploit the vanilla gaze-freeze,
+  flinging is a *launcher's* job), skeletons fire double **burst** volleys by
+  default (one arrow per draw, i-frame-spaced arrivals) and triple on long
+  prediction windows, spiders exploit the vanilla gaze-freeze,
   enderman building follows `design/07` plausibility rules.
 - Adding a strat later = new file + one registry line + optional flag. No
   brain/tick/state changes required.
