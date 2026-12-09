@@ -92,9 +92,12 @@ function mcagiReply(ctx: CtxLike): number {
         result = { lines: ["internal error: " + String(err)], ok: false };
     }
     for (const line of result.lines) console.info("[mcagi] " + line);
+    // line-by-line: vanilla clients sanitize/reject \n inside one component
+    // (proven live — multi-line dump never reached chat, single-line usage did)
     try {
-        const text = Java.loadClass("net.minecraft.network.chat.Component").literal(result.lines.join("\n"));
-        (ctx.getSource() as { sendSystemMessage(c: unknown): void }).sendSystemMessage(text);
+        const comp = Java.loadClass("net.minecraft.network.chat.Component");
+        const source = ctx.getSource() as { sendSystemMessage(c: unknown): void };
+        for (const line of result.lines) source.sendSystemMessage(comp.literal(line));
     } catch {
         /* console echo is the floor (design/14 fail-open) */
     }

@@ -64,8 +64,11 @@ errors. Rhino runtime constraints proven + encoded (strict mode, no spread,
 no iterator protocol in bundles — `Map.forEach` materialization, see
 `scripts/tsconfig.bundle.json`).
 **Gates:** [x] build [x] tests (214/214) [x] `main/` (T2) [x] arena (T1).
-Residue: `PlayerEvents.loggedIn` needs a human (arena injects state-only);
-`sendSystemMessage` broadcast unproven (console echo is the floor, design/14).
+Real-player session (2025-12-09, `dungnj`): loggedIn/loggedOut register +
+unregister ✓, squads form around a live player (cap enforced) ✓, membership
+tracks kills ✓, telemetry logs ✓, `/mcagi` detail lines reach chat
+(line-by-line `sendSystemMessage` — multi-line components are client-
+sanitized, proven live).
 
 ### M2 — Soft-command strats — 🔶 in progress
 
