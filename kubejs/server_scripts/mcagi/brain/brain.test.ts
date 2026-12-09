@@ -138,6 +138,16 @@ describe("commit & execution", () => {
         expect(squad.rescoreCd).toBeGreaterThan(0);
     });
 
+    it("live path: unbound members take preference roles ⇒ dummy commits", () => {
+        makePlayer("player-1");
+        const zs = [makeMob("zombie"), makeMob("zombie"), makeMob("zombie")];
+        const squad = makeSquad(zs);
+        for (const m of zs) m.role = null; // live squads start unbound (deadlock fix)
+        runPhases(squad, 3);
+        expect(squad.stratKey).toBe("dummy");
+        expect(squad.phase).toBe("executing");
+    });
+
     it("onEnter/onExit exactly-once on advance-to-end and regroup", () => {
         const spies: StepSpies = { enter: 0, exit: 0, run: 0, broken: 0 };
         injectStrat(spyStrat("lifecycle_probe", [spyStep("only", { runResult: true, spies })]));

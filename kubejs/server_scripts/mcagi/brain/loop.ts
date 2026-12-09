@@ -6,7 +6,7 @@
  */
 import { mobs, players, squads, telemetryLog, type MobState, type SquadState } from "../state/state.js";
 import { byKey, candidates, STRATS } from "../strat/index.js";
-import { bindRoles } from "./roles.js";
+import { bindRoles, preferredRole } from "./roles.js";
 import { lowestUid } from "./detect.js";
 import { makeCtx, memberMobs } from "./ctx.js";
 import { pickBest, score } from "./scoring.js";
@@ -49,6 +49,12 @@ function scoringPass(squad: SquadState, ctx: BrainCtx, members: MobState[]): voi
     if (squad.rescoreCd > 0) {
         squad.rescoreCd--;
         return;
+    }
+    // Live parity: real squads start unbound — members without a role take
+    // their preference role so the candidates' role multiset matches the
+    // fixture semantics (else candidates are empty forever: live deadlock).
+    for (const m of members) {
+        if (m.role === null) m.role = preferredRole(m);
     }
     const scored = candidates(members).map((strat) => score(strat, squad, STRATS.indexOf(strat)));
     const best = pickBest(scored);
