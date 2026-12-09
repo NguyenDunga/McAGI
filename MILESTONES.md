@@ -31,7 +31,7 @@ react to.
 
 | Track | Owns | State |
 |---|---|---|
-| **T1 Arena** | `.server/` + `dev-instance/` world (design/08 §arena); every arena gate runs here | 🚧 `main/` wiring pending; `.server/` boots today |
+| **T1 Arena** | `.server/` + `dev-instance/` world (design/08 §arena); every arena gate runs here | ✅ `main/` wired; arena + **bot acceptance** (`npm run bot-test`) green |
 | **T2 Typings** | ProbeJS dump freshness; repo dump must be refreshed from the live 808-file dump (VERIFY #1); recorded in `typings/DUMPED-AGAINST.md` | 🚧 repo dump is the stub PoC — **the single biggest unblock** |
 | **T3 Perf** | 08 budget table enforced by code shape; **perf gate** after M2 (20-mob combat ≤ ~10% tick) → companion-mod hatch decision | ⬜ measured at M2 arena |
 | **T4 Telemetry** | `telemetryLog` fills from M1; boring-death metric + effective-weight decay (design/13) land M5; log-only until then | 🔶 log-only live |
@@ -63,12 +63,20 @@ config-validated/strat killswitch/reload) — 22 command echoes, zero handler
 errors. Rhino runtime constraints proven + encoded (strict mode, no spread,
 no iterator protocol in bundles — `Map.forEach` materialization, see
 `scripts/tsconfig.bundle.json`).
-**Gates:** [x] build [x] tests (214/214) [x] `main/` (T2) [x] arena (T1).
-Real-player session (2025-12-09, `dungnj`): loggedIn/loggedOut register +
-unregister ✓, squads form around a live player (cap enforced) ✓, membership
-tracks kills ✓, telemetry logs ✓, `/mcagi` detail lines reach chat
-(line-by-line `sendSystemMessage` — multi-line components are client-
-sanitized, proven live).
+**Gates:** [x] build [x] tests (215/215) [x] `main/` (T2) [x] arena (T1)
+[x] real player (`dungnj`, 2025-12-09) [x] **automated bot acceptance**.
+Live bug classes fixed en route: role binding ran after `pickBest` (fresh
+squads committed nothing — `loop.ts` binds preference roles pre-score);
+`ConsoleJS.error` takes exactly one arg (fail-open logger was killing ticks);
+`Entity.setDeltaMovement` is Vec3-only in 1.21.1 and Rhino can't construct one
+— set motion via the entity's own `getDeltaMovement().add(...)` instance.
+**Automated (no human):** `npm run bot-test` → `scripts/bot-run.mjs` — boots
+the server, a mineflayer bot joins as a genuine player (KubeJS payload channels
+must be registered during the configuration phase or the server kicks with
+`invalid_player_data`), 9/9 checks: `players=1` on login · squad forms around
+the bot · strat commits (`zombie_zombie` — argmax beats `dummy`) · killswitch ·
+chat broadcast reaches the command-runner's own client · ops clean ·
+`players=0` + dissolve on quit.
 
 ### M2 — Soft-command strats — 🔶 in progress
 
@@ -135,8 +143,8 @@ down · two-client pass · build/test green · packaged instance boots clean.
 
 | Item | Blocks | Mitigation |
 |---|---|---|
-| Repo typings dump = stub PoC | `main.ts`, all in-game behavior, arena gates | Refresh from live dump (T2) — first action on a game machine |
-| `main.ts` unwritten | M1 close | Ops seam: all logic already written + tested headless; wiring is thin |
+| ~~Repo typings dump = stub PoC~~ | ~~`main.ts`, all in-game behavior~~ | **RESOLVED** — `tsconfig.json` repointed at the live `.client/.probe/@package` dump; arity traps it caught are encoded in M1's log |
+| ~~`main.ts` unwritten~~ | ~~M1 close~~ | **RESOLVED** — `main/` five-file split landed, arena + bot verified |
 | VERIFY #4 fixture missing | solver constants provisional | Constants regression-locked; fit swaps numbers, never solver code |
 | #6 no `setTeam` surface | ghosting fidelity | Drift-cancel primary (settled); `v06` probe optional |
 | KubeJS JS↔Java overhead unknown | companion-mod hatch | Perf gate at M2 arena; budgets enforced by shape meanwhile |
@@ -222,4 +230,14 @@ down · two-client pass · build/test green · packaged instance boots clean.
   build** (`dissolveWithExit` on every dissolve path, `teardownSquadBuild`
   dead-builder fallback via ledger owner meta, kill-switch sweep tears down);
   `brain/lifecycle.ts` split (size rule). Remaining: arena observation.
+- **2026-12-09 — M1 fully verified, human-in-the-loop eliminated.** `dungnj`
+  live session passed (squad formation/cap, kills tracked, `/mcagi` lines in
+  chat, clean leave/rejoin). Then automated: `scripts/bot-run.mjs` (mineflayer
+  4.39) joins a real bot player — KubeJS payload channels registered in the
+  configuration phase (`minecraft:register`, `custom=true`; else
+  `invalid_player_data` kick) — and drives the 9-check acceptance walk:
+  **9/9 green, twice, from any cwd** (`npm run bot-test`). Proves live what
+  vitest can't: real `PlayerEvents`, real positions, real chat delivery,
+  zero `op failed` (Vec3 motion fix holding), strat commits + step ticks +
+  re-commit after timeout (telemetry=2).
 - _(next: M2 perf-gate measurement at the arena; M4 arena gate)_
