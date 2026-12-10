@@ -22,7 +22,10 @@ import { current } from "../config/config.js";
 import { nextTick, runTick } from "../tick/tick.js";
 import { runBrainPass } from "../brain/index.js";
 import { STRATS } from "../strat/index.js";
-import { buildOps, playerEntityOf, type EntityHandle } from "./ops.js";
+import { buildOps, anyBoundLevel, playerEntityOf, type EntityHandle } from "./ops.js";
+import { noteFuseDeath } from "./ops-l5.js";
+import { makeProbe } from "./probe.js";
+import { currentTick } from "../tick/tick.js";
 import {
     registerMob,
     registerPlayer,
@@ -46,9 +49,16 @@ interface McagiSeam {
 }
 
 const ops = buildOps();
+const probe = makeProbe(anyBoundLevel);
 
 EntityEvents.spawned((event) => registerMob(event.getEntity() as unknown as EntityHandle));
-EntityEvents.death((event) => unregisterMob(uuidOf(event.getEntity() as unknown as EntityHandle)));
+EntityEvents.death((event) => {
+    const ent = event.getEntity() as unknown as EntityHandle;
+    const uuid = uuidOf(ent);
+    const m = mobs.get(uuid);
+    if (m !== undefined) noteFuseDeath(m.uid, currentTick()); // M3 ±2t arrival gate
+    unregisterMob(uuid);
+});
 PlayerEvents.loggedIn((event) => registerPlayer(event.getEntity() as unknown as EntityHandle));
 PlayerEvents.loggedOut((event) =>
     unregisterPlayer(uuidOf(event.getEntity() as unknown as EntityHandle)),
@@ -67,7 +77,7 @@ ServerEvents.tick(() => {
     }
     runTick(tick, {
         cfg: current,
-        brainPass: (phase) => runBrainPass(phase, tick, current, ops),
+        brainPass: (phase) => runBrainPass(phase, tick, current, ops, probe),
         rescan: rescanWithWorld,
         l1Pass: () => {}, // M2 owns L1 primitives (plans/M2) — vanilla chase in M1
         rescoreDue: () => {}, // the loop's scoringPass owns re-scoring in M1
@@ -77,4 +87,4 @@ ServerEvents.tick(() => {
 
 (globalThis as unknown as { mcagi: McagiSeam }).mcagi = { mobs, squads, players, config: current };
 registerMcagiCommand();
-console.info("[mcagi] main.ts wired — catalog=" + String(STRATS.length) + " strats, ops=M1-seam");
+console.info("[mcagi] main.ts wired — catalog=" + String(STRATS.length) + " strats, ops=M1–M3 seam, probe=live");

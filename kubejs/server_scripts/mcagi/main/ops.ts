@@ -3,42 +3,51 @@
  * cached entity refs are resolved for execution; every op is fail-open
  * (design/14) — a bad write logs and never breaks the brain loop.
  *
- * M1 scope: setTarget / setMotion / jump live (canary-proven surface,
- * DUMPED-AGAINST.md). M2–M4 own the rest — shootArrow/lookAt/L5/build ops
- * stay no-ops until their milestones land.
+ * M1: setTarget/setMotion/jump. M2–M3 (2026-12-10, canary-proven):
+ * shootArrow/lookAt/prime/defuse/charge via ops-l5.ts; M4 build ops stay
+ * NULL until their milestone lands.
  */
 import { NULL_OPS, type EntityOps } from "../primitives/_types.js";
 import { recordError } from "../devops/capture.js";
+import { extendL5Ops } from "./ops-l5.js";
 import type { Uuid } from "../state/state.js";
+import type { EntityHandle, LevelHandle, MinecraftServerLike, NbtWriter } from "./ops-handles.js";
 
-/** Minimal structural view of a server entity — the only shape main.ts and
- * the ops seam assume. Cast at the KubeJS boundary; never verified here. */
-export interface EntityHandle {
-    getType(): unknown;
-    getUuid(): { toString(): string };
-    isBaby?(): boolean;
-    getX(): number;
-    getY(): number;
-    getZ(): number;
-    isRemoved(): boolean;
-    setTarget(target: unknown): void;
-    // 1.21.1 has ONLY the Vec3 overload — (double,double,double) was removed
-    // (typings dump + live proof). Rhino can't build a Vec3 from JS (statics
-    // don't resolve on Java.loadClass) — so we SET via the entity's own
-    // Vec3 instance: cur.add(v.x-cur.x, …) yields exactly (v.x, v.y, v.z).
-    setDeltaMovement(v: unknown): void;
-    /** A real Vec3 — instance methods (add/scale/…) are callable in Rhino. */
-    getDeltaMovement(): {
-        x: number;
-        y: number;
-        z: number;
-        add(x: number, y: number, z: number): unknown;
-    };
-    discard(): void;
-}
+export type { EntityHandle, LevelHandle, MinecraftServerLike, NbtWriter } from "./ops-handles.js";
 
 const mobEnts = new Map<number, EntityHandle>();
 const playerEnts = new Map<Uuid, EntityHandle>();
+
+export function mobEntity(uid: number): EntityHandle | undefined {
+    return mobEnts.get(uid);
+}
+
+/** Any bound entity's level (mob first, then player) — the ops/probe/command
+ * seam's level source: this KubeJS build injects no `Server` global
+ * (canary-proven); the level wrapper carries getBlock/spawnEntity/self. */
+export function anyBoundLevel(): LevelHandle | null {
+    let lvl: LevelHandle | null = null;
+    mobEnts.forEach((e) => {
+        if (lvl === null && e.level !== undefined) lvl = e.level ?? null;
+    });
+    if (lvl !== null) return lvl;
+    playerEnts.forEach((e) => {
+        if (lvl === null && e.level !== undefined) lvl = e.level ?? null;
+    });
+    return lvl;
+}
+
+/** Run a vanilla command as the SERVER CONSOLE (permission 4). The level
+ * wrapper's own runCommand executes as each player (permission 0) — useless
+ * for time/gamerule/kill/summon/tellraw — so we unwrap to the raw server:
+ * `level.self().getServer().getCommands().performPrefixedCommand(
+ * createCommandSourceStack(), cmd)` (canary-proven 2026-12-10). */
+export function runServerCommand(cmd: string): void {
+    const lvl = anyBoundLevel();
+    if (lvl === null) throw new Error("no bound level — no entity joined?");
+    const srv = lvl.self().getServer();
+    srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack(), cmd);
+}
 
 export function bindMob(uid: number, entity: EntityHandle): void {
     mobEnts.set(uid, entity);
@@ -93,5 +102,5 @@ export function buildOps(): EntityOps {
             const ent = mobEnts.get(mobUid);
             if (ent !== undefined) setMotionVec(ent, 0, power, 0);
         });
-    return live;
+    return extendL5Ops(live, { guard, mobEntity });
 }

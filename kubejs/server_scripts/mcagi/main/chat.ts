@@ -8,13 +8,17 @@
 import { recordError, recordReply } from "../devops/capture.js";
 import { bindDevopsEnv, devopsTick } from "../devops/router.js";
 import { runCommand, type CommandResult } from "./commands.js";
+import { runServerCommand } from "./ops.js";
 
 declare var Java: { loadClass(fqn: string): any };
 
-/** Fail-open console execution — every effect and scenario step runs here. */
+/** Fail-open console execution — every effect and scenario step runs here.
+ * No `Server` global exists in this KubeJS build (canary-proven); the level
+ * wrapper's runCommand runs as each player (permission 0), so effects ride
+ * the server-console route via runServerCommand (permission 4). */
 export function runConsole(cmd: string): void {
     try {
-        Server.runCommand(cmd);
+        runServerCommand(cmd);
     } catch (err) {
         recordError("[mcagi] effect failed: " + cmd + " — " + String(err));
     }
@@ -23,7 +27,7 @@ export function runConsole(cmd: string): void {
 /** tellraw delivery for the verify runner's PASS/FAIL + echo lines. */
 function tell(player: string, line: string): void {
     try {
-        Server.runCommand("tellraw " + player + " " + JSON.stringify(["", { text: line }]));
+        runServerCommand("tellraw " + player + " " + JSON.stringify(["", { text: line }]));
     } catch (err) {
         recordError("[mcagi] say failed: " + String(err));
     }
@@ -35,15 +39,20 @@ interface CtxLike {
     getSource(): unknown;
 }
 
-/** The commanding player's name; "" for a console source. */
+/** The commanding player's name; "" for a console source. 1.21.1's
+ * CommandSourceStack has no getName() (canary-proven) — getTextName() is
+ * the String route; the console source reads "Server". */
 function sourcePlayer(ctx: CtxLike): string {
     try {
-        const src = ctx.getSource() as { getName(): { getString(): string } };
-        const name = src.getName().getString();
-        return name === "Server" ? "" : name;
-    } catch {
-        return "";
+        const src = ctx.getSource() as { getTextName?(): string };
+        if (src.getTextName !== undefined) {
+            const name = src.getTextName();
+            return name === "Server" ? "" : name;
+        }
+    } catch (e) {
+        console.info("[mcagi] sourcePlayer threw: " + String(e));
     }
+    return "";
 }
 
 function mcagiReply(ctx: CtxLike): number {

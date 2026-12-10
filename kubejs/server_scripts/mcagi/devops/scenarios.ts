@@ -8,6 +8,7 @@
  * Pure data + pure check predicates — vitest-tested without a server.
  */
 import { HOSTILE_MOBS } from "./actions.js";
+import { M3_SCENARIO } from "./scenariosM3.js";
 import type { VCheck, VScenario, VStep } from "./verify.js";
 
 function clearSteps(t: number): VStep[] {
@@ -88,6 +89,7 @@ export const SCENARIOS: Record<string, VScenario> = {
         steps: cmdWalkSteps,
         checks: [],
     },
+    m3: M3_SCENARIO,
 };
 
 export const SCENARIO_NAMES = Object.keys(SCENARIOS);

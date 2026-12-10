@@ -8,7 +8,7 @@ import { mobs, players, squads, telemetryLog, type MobState, type SquadState } f
 import { byKey, candidates, STRATS } from "../strat/index.js";
 import { bindRoles, preferredRole } from "./roles.js";
 import { lowestUid } from "./detect.js";
-import { makeCtx, memberMobs } from "./ctx.js";
+import { makeCtx, memberMobs, scanIfNeeded } from "./ctx.js";
 import { pickBest, score } from "./scoring.js";
 import { breakSquad, dissolve, dissolveWithExit, regroupPass, regroupSquad } from "./lifecycle.js";
 
@@ -19,6 +19,8 @@ export interface BrainCtx {
     tick: number;
     /** M2 ops seam — threaded to StepCtx.ops (default NULL_OPS). */
     ops?: import("../primitives/_types.js").EntityOps;
+    /** M3 terrain probe — scored-then-committed TerrainBonus source. */
+    probe?: import("../terrain/_types.js").TerrainProbe;
     /** M4: enderman build inputs threaded to StepCtx.build (absent ⇒
      * build strats fail open). */
     build?: import("../strat/_types.js").StepCtx["build"];
@@ -56,6 +58,7 @@ function scoringPass(squad: SquadState, ctx: BrainCtx, members: MobState[]): voi
     for (const m of members) {
         if (m.role === null) m.role = preferredRole(m);
     }
+    scanIfNeeded(squad, ctx, members); // M3: fresh terrain at the commit decision
     const scored = candidates(members).map((strat) => score(strat, squad, STRATS.indexOf(strat)));
     const best = pickBest(scored);
     if (!best) {

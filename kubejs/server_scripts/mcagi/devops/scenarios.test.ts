@@ -8,8 +8,8 @@ import { SCENARIO_NAMES, SCENARIOS, scenarioByName } from "./scenarios.js";
 const VANILLA = /^(time set|gamerule|effect give|execute at|kill @e|mcagi )/;
 
 describe("scenario registry", () => {
-    it("ships m1 and m1-commands", () => {
-        expect(SCENARIO_NAMES.sort()).toEqual(["m1", "m1-commands"]);
+    it("ships m1, m1-commands and m3", () => {
+        expect(SCENARIO_NAMES.sort()).toEqual(["m1", "m1-commands", "m3"]);
         expect(scenarioByName("m1")).not.toBeNull();
         expect(scenarioByName("nope")).toBeNull();
     });
@@ -39,6 +39,32 @@ describe("m1 walk shape", () => {
         const spawns = (m1?.steps ?? []).filter((s) => s.cmd.includes("summon"));
         expect(spawns.length).toBeGreaterThan(0);
         for (const s of spawns) expect(s.cmd).toContain("{player}");
+    });
+});
+
+describe("m3 walk shape", () => {
+    it("carries the five gate checks", () => {
+        const m3 = scenarioByName("m3");
+        expect(m3).not.toBeNull();
+        expect(m3?.checks.length).toBe(5);
+    });
+    it("isolates the artillery keys and restores config", () => {
+        const m3 = scenarioByName("m3");
+        const cmds = (m3?.steps ?? []).map((s) => s.cmd).join("\n");
+        for (const sub of ["mcagi strat zombie off", "mcagi strat creeper off", "mcagi strat skeleton off"]) {
+            expect(cmds).toContain(sub);
+        }
+        expect(cmds).toContain("mcagi strat zombie on");
+        expect(cmds).toContain("mcagi tier 3");
+    });
+    it("steps are time-ordered and use only known command shapes", () => {
+        const m3 = scenarioByName("m3");
+        let prev = 0;
+        for (const s of m3?.steps ?? []) {
+            expect(s.t).toBeGreaterThanOrEqual(prev);
+            prev = s.t;
+            expect(s.cmd).toMatch(VANILLA);
+        }
     });
 });
 

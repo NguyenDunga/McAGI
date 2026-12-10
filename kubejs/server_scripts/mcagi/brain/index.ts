@@ -16,12 +16,18 @@ export { score, pickBest, terrainTerms, type ScoredStrat } from "./scoring.js";
 export { tickSquad, dissolve, type BrainCtx } from "./loop.js";
 
 /** One brain phase for all squads whose leader is in `phase` (uid % 4). */
-export function runBrainPass(phase: number, tick: number, cfg: Config, ops?: EntityOps): void {
+export function runBrainPass(
+    phase: number,
+    tick: number,
+    cfg: Config,
+    ops?: EntityOps,
+    probe?: import("../terrain/_types.js").TerrainProbe,
+): void {
     if (!cfg.enabled) return sweepDisabled(ops);
     const squadList: SquadState[] = [];
     squads.forEach((squad) => squadList.push(squad)); // no iterator protocol (Rhino)
     for (const squad of squadList) {
-        if (leaderPhase(squad) === phase) tickSquad(squad.id, brainCtx(tick, cfg, ops));
+        if (leaderPhase(squad) === phase) tickSquad(squad.id, brainCtx(tick, cfg, ops, probe));
     }
 }
 
@@ -58,11 +64,17 @@ function leaderPhase(squad: SquadState): number {
     return phaseOf(mobs.get(squad.leader)?.uid ?? 0);
 }
 
-function brainCtx(tick: number, cfg: Config, ops?: EntityOps): BrainCtx {
+function brainCtx(
+    tick: number,
+    cfg: Config,
+    ops?: EntityOps,
+    probe?: import("../terrain/_types.js").TerrainProbe,
+): BrainCtx {
     return {
         cfg,
         tick,
         ops,
+        probe,
         logError: (squad, where, err) => {
             // KubeJS ConsoleJS.error takes ONE arg (proven live — 2-arg call
             // threw EvaluatorException from inside the catch, killing the tick)

@@ -26,12 +26,6 @@ declare var PlayerEvents: {
     loggedOut(cb: (event: McagiEvent) => void): void;
 };
 
-/** KubeJS server-scope helper: run a vanilla command as the server console
- *  (main/chat.ts — effects + scenario steps + tellraw delivery). */
-declare var Server: {
-    runCommand(cmd: string): unknown;
-};
-
 declare var ServerEvents: {
     tick(cb: () => void): void;
     commandRegistry(cb: (event: CommandRegistryEvent) => void): void;
