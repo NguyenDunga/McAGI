@@ -103,6 +103,7 @@ no mercy rules exist by design).
 | `/mcagi strat <key> <on|off>` | toggle a strat kill switch |
 | `/mcagi dump` | pretty-print config + live squad states to chat/log |
 | `/mcagi reload` | re-read nothing (state is TS) — restart-safe no-op, kept for parity |
+| `/mcagi schema` | machine-readable capability dump (`schema v1` / `subs:` / `tiers:` / `keys:` / `strats:`, chunked ≤240 chars) — the operator CLI's autocomplete source (20 §3); format-locked by `main/commands.test.ts` |
 
 ## Telemetry (`state.ts`, M5 hook)
 

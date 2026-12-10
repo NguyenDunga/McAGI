@@ -7,6 +7,7 @@
 import { applyTier, current, set, setStrat } from "../config/config.js";
 import { byKey } from "../strat/index.js";
 import { mobs, players, squads, telemetryLog } from "../state/state.js";
+import { schemaLines } from "./schema.js";
 
 export interface CommandResult {
     lines: string[];
@@ -15,16 +16,17 @@ export interface CommandResult {
 
 export function runCommand(input: string): CommandResult {
     const parts = input.trim().split(/\s+/);
-    if (parts[0] === "mcagi") parts.shift();
+    if (parts[0] === "mcagi" || parts[0] === "/mcagi") parts.shift();
     const sub = parts.shift() ?? "";
     if (sub === "tier") return tierCmd(parts[0]);
     if (sub === "config") return configCmd(parts[0], parts[1]);
     if (sub === "strat") return stratCmd(parts[0], parts[1]);
     if (sub === "dump") return { lines: dumpLines(), ok: true };
+    if (sub === "schema") return { lines: schemaLines(), ok: true };
     if (sub === "reload") {
         return { lines: ["reload: no-op parity — wiring changes need a restart"], ok: true };
     }
-    return { lines: ["usage: /mcagi tier|config|strat|dump|reload"], ok: false };
+    return { lines: ["usage: /mcagi tier|config|strat|dump|reload|schema"], ok: false };
 }
 
 function asNumber(v: string | undefined): number {

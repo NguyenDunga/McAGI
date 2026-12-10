@@ -76,6 +76,10 @@ const NUMERIC_KEYS = [
     "slotTolerance",
 ] as const;
 
+/** Machine-readable key list — `/mcagi schema` + CLI autocomplete (20 §3). */
+export const CONFIG_KEYS: readonly string[] = ["enabled", "tier"].concat(NUMERIC_KEYS);
+export const TIERS: readonly number[] = [1, 2, 3, 4, 5];
+
 /** Typed + validated. Unknown key / bad value ⇒ false, config untouched. */
 export function set(key: string, value: unknown): boolean {
     if (key === "enabled") {

@@ -11,7 +11,7 @@ routes KubeJS events into `tick.ts`, `state.ts`, and `brain.ts`.
 | Entity join level    | register hostile mobs of the 5 v1 types (zombie, skeleton, creeper, spider, enderman) into `state.mobs` with uid, phase, variant key |
 | Entity leave / death | unregister from `state.mobs`; notify the squad (triggers break/regroup if leader or member died)                                     |
 | Player join / quit   | begin/stop per-tick velocity sampling (position delta) into the `players` map for ballistic prediction                               |
-| Chat event           | `/mcagi …` command tree: `tier`, `config`, `strat`, `dump`, `reload`                                                                 |
+| Chat event           | `/mcagi …` command tree: `tier`, `config`, `strat`, `dump`, `reload`, `schema`                                                      |
 
 ## Notes
 

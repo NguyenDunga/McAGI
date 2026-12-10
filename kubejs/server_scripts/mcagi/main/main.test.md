@@ -27,3 +27,9 @@ typings dump + stack boots (M0 VERIFY #1 ✅).
 Every step above observed once; any ❌ gets a fallback recorded **before M1
 closes** (design/14 doctrine), and `OUTLINE.md` gets its decision-log line.
 Result appended to `plans/M1/README.md` gate section.
+
+## Unit format locks (vitest)
+
+`main/commands.test.ts` locks the `/mcagi` parse + the `schema` reply format
+(design/20 §3) — the CLI's autocomplete contract. A schema change must update
+`tools/cli/transport/schema.mjs` + design/20 in the same commit.

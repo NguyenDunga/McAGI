@@ -56,7 +56,7 @@ fetched/derived at attach time, in priority order:
 
 1. **`/mcagi schema` (new subcommand, requires a `02` amendment).** Prints
    machine-parseable lines: `schema v1`, `keys: enabled tier squadCap …`,
-   `tiers: 1-5`, `strats: dummy zombie skeleton …` (all catalog keys),
+   `tiers: 1 2 3 4 5`, `strats: dummy zombie skeleton …` (all catalog keys),
    `subs: tier config strat dump reload schema`. Split across chat lines to
    respect the 256-char component limit. The CLI caches it per attach;
    `mcagi schema --refresh` re-fetches. Fallback if absent (old bundle):
