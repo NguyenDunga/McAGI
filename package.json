@@ -12,6 +12,7 @@
     "dev": "node scripts/check-limits.mjs && tsgo --noEmit --watch",
     "check": "node scripts/check-limits.mjs",
     "bundle": "node scripts/bundle-server.mjs",
+    "cli": "node tools/cli/mcagi.mjs",
     "typecheck": "tsgo --noEmit",
     "typecheck:tsc": "tsc --noEmit",
     "test": "vitest run",
