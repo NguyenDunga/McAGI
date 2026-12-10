@@ -5,7 +5,7 @@ terminal**: attach to a live server, drive `/mcagi` and vanilla test commands
 with autocomplete, tail correlated debug logs, run test-spawn macros and
 scenario acceptance walks — with **zero human-in-the-loop game time**.
 
-Status: design. Landing checklist in §10. Owner of: the CLI tool itself.
+Status: CLI-M1 + verify landed (commits `9284302`..`6317844`). Checklist in §10. Owner of: the CLI tool itself.
 Owns nothing in-game — this doc never changes brain code; it adds one
 read-only subcommand (`/mcagi schema`, §3) owned by `02-state-config.md`.
 
@@ -162,14 +162,14 @@ mcagi clear hostiles          # kill leftover zombies/skeletons (worlds persist!
 an assertion block. Two kinds share one runner:
 - **Walks** (interactive observation): prep, spawn, dumps at offsets.
 - **Verifies** (gates): steps + `expect` regexes + final pass/fail summary and
-  process exit code. `mcagi verify m1` **is** the current 9-check bot walk —
-  landing the CLI retires `scripts/bot-run.mjs` (kept as the reference
-  fixture for format locks).
+  process exit code. `mcagi verify m1` **is** the 9-check bot walk — the CLI
+  retired `scripts/bot-run.mjs` (deleted; `npm run bot-test` now delegates to
+  `mcagi verify m1`, live-proven 9/9).
 
-Shipped scenarios at landing: `m1-squad` (formation/cap/commit/dissolve —
-today's 9 checks), `m1-commands` (the full `/mcagi` plan: tier/config/
-killswitch/reload parity — today's 22-echo arena plan), `m2-volley` (stub:
-skeleton squad, burst-arrival observation hooks, unfired until M2 arena gate).
+Shipped scenarios: `m1` (the 9-check real-player acceptance walk),
+`m1-commands` (the full `/mcagi` plan: tier/config/killswitch/schema/reload).
+`m2-volley` (skeleton squad, burst-arrival observation hooks) stays a stub
+until the M2 arena gate.
 
 **Assertion library** (`expect` vocabulary): `dumpHas(re)`, `chatHas(re)`,
 `noOpFailed()`, `players=n`, `squads=n`, `stratCommits(key?)`, plus
@@ -210,20 +210,20 @@ tools/cli/
 - Pure logic (schema parsing, expect library, log filters) has **no**
   mineflayer/fs imports at module top — vitest-tested like the brain layers.
 - `npm run cli` and `npm run verify -- m1`; `mineflayer` is already a dep.
-- `bot-run.mjs` becomes `tools/cli/scenarios/m1-squad.mjs`; the `.server/`
-  copy is deleted (gitignored anyway).
+- `bot-run.mjs` became `tools/cli/scenarios/m1.mjs`; both copies deleted
+  (`.server/` one was gitignored anyway).
 
 ## 10. Landing checklist
 
-1. `02-state-config.md` §Commands: add `/mcagi schema` row (read-only,
+1. [x] `02-state-config.md` §Commands: add `/mcagi schema` row (read-only,
    line-split, §3) + `main/commands.ts` impl + format-lock fixture — the only
-   in-repo code change; ship it as its own commit *before* the CLI.
-2. `transport/bot.mjs` + `transport/console.mjs` extracted from
+   in-repo code change; shipped as its own commit (`9284302`).
+2. [x] `transport/bot.mjs` + `transport/console.mjs` extracted from
    `scripts/bot-run.mjs` (proven code, moved not rewritten).
-3. REPL + autocomplete + `tail` + `help` pages + drift guard (CLI-M1). Then
-   `tour` + scenarios + `verify` (CLI-M2, retires `bot-run.mjs`). Then watch
-   mode + reports (CLI-M3).
-4. `check-limits` extended to `tools/`; `design/README.md` index + ownership
-   map updated in the same commit as this doc's first implementation step.
-5. `OUTLINE.md` decision index: one line — "Operator CLI owns terminal
-   control; `/mcagi` stays the only in-game config UX."
+3. [x] REPL + autocomplete + `tail` + `help` pages + drift guard (CLI-M1).
+   [x] scenarios + `verify` (partial CLI-M2; `bot-run.mjs` retired).
+   [ ] `tour` + watch mode + reports (rest of CLI-M2/M3).
+4. [x] `check-limits` extended to `tools/`; `design/README.md` index +
+   ownership map updated with this doc.
+5. [x] `OUTLINE.md` decision index: "Operator CLI owns terminal control;
+   `/mcagi` stays the only in-game config UX."

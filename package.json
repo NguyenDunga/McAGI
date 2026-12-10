@@ -19,7 +19,8 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "bot-test": "node tools/cli/mcagi.mjs verify m1"
+    "bot-test": "node tools/cli/mcagi.mjs verify m1",
+    "verify": "node tools/cli/mcagi.mjs verify"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
