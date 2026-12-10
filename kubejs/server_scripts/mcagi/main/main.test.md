@@ -31,5 +31,6 @@ Result appended to `plans/M1/README.md` gate section.
 ## Unit format locks (vitest)
 
 `main/commands.test.ts` locks the `/mcagi` parse + the `schema` reply format
-(design/20 §3) — the CLI's autocomplete contract. A schema change must update
-`tools/cli/transport/schema.mjs` + design/20 in the same commit.
+(design/20 §3) — the console's drift contract. `devops/help.test.ts` locks
+the help pages against the registries; `devops/*.test.ts` drive the verify
+engine headlessly. A schema change must update design/20 in the same commit.

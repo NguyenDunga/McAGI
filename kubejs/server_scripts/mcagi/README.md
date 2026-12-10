@@ -8,7 +8,7 @@ beside the spec `.md` — see `CONVENTIONS.md` (repo root).
 
 | Folder        | Owns                                                                                             | Spec |
 | ------------- | ------------------------------------------------------------------------------------------------ | ---- |
-| `main/`       | Event wiring: ServerTickEvent, entity join/leave/death, player join/quit, `/mcagi` chat commands | 01   |
+| `main/`       | Event wiring: ServerTickEvent, entity join/leave/death, player join/quit, `/mcagi` chat commands (parsing wiring in `chat.ts`) | 01   |
 | `state/`      | ⭐ Single source of truth — all mutable state declared exactly once, here                        | 02   |
 | `config/`     | Knobs + tier presets 1–5 + per-strat kill switches                                               | 02   |
 | `tick/`       | Phase-stagger scheduler (`phase = uid % 4`)                                                      | 01   |
@@ -18,6 +18,7 @@ beside the spec `.md` — see `CONVENTIONS.md` (repo root).
 | `movement/`   | Movement catalog: locomotion, orbit, parkour, climb, path policies, guards                       | 09   |
 | `adaptation/` | Observe → decaying tags → PlayerBonus → reactive quirks                                          | 10   |
 | `primitives/` | L1–L5 typed lever modules                                                                        | 03   |
+| `devops/`     | ⭐ In-game operator console: `/mcagi` help/spawn/prep/clear/scenarios/run/verify/errors (pure)  | 20   |
 
 Shared test fixtures live in `tests/harness.ts` (repo root) — every suite
 imports them; no suite grows bespoke fixtures.
@@ -64,7 +65,8 @@ Knobs: `enabled`, `tier`, `squadCap` (6), `cohesionRadius` (20),
 `reactionTicks`, `cooldownMult`, `rescoreInterval`, `rescanInterval`,
 `maxNudgeSpeed`, `predictWindow`, per-strat kill switches. Tier presets are
 pure knob presets — no fairness knobs exist. `/mcagi tier|config|strat|dump|reload`
-is the only config UX.
+is the config UX; the operator-console subs (`help`/`spawn`/`prep`/`clear`/
+`scenarios`/`run`/`verify`/`errors`) live in `devops/` (design/20).
 
 ## Performance budget
 

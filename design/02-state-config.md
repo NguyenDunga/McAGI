@@ -103,7 +103,11 @@ no mercy rules exist by design).
 | `/mcagi strat <key> <on|off>` | toggle a strat kill switch |
 | `/mcagi dump` | pretty-print config + live squad states to chat/log |
 | `/mcagi reload` | re-read nothing (state is TS) — restart-safe no-op, kept for parity |
-| `/mcagi schema` | machine-readable capability dump (`schema v1` / `subs:` / `tiers:` / `keys:` / `strats:`, chunked ≤240 chars) — the operator CLI's autocomplete source (20 §3); format-locked by `main/commands.test.ts` |
+| `/mcagi schema` | machine-readable capability dump (`schema v1` / `subs:` / `tiers:` / `keys:` / `strats:`, chunked ≤240 chars) — the console's drift contract (20 §3); format-locked by `main/commands.test.ts` + `devops/help.test.ts` |
+| `/mcagi help [topic]` | in-game operator manual — overview + 11 topic pages, live values injected from the registries (20 §4) |
+| `/mcagi spawn <mob> [n]` · `prep` · `clear` | arena macros: summon hostiles at the caller / night + no spawns + resistance / clear leftovers (20 §3) |
+| `/mcagi scenarios` · `run <name>` · `verify <name>` | acceptance walks: list / broadcast timeline / PASS-FAIL report in chat (20 §6) |
+| `/mcagi errors [n]` | last n fail-open errors from the capture bus (20 §5) |
 
 ## Telemetry (`state.ts`, M5 hook)
 

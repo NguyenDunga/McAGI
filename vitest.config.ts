@@ -7,7 +7,7 @@ import { defineConfig } from "vitest/config";
  */
 export default defineConfig({
     test: {
-        include: ["tests/**/*.test.ts", "kubejs/**/*.test.ts", "tools/**/*.test.ts"],
+        include: ["tests/**/*.test.ts", "kubejs/**/*.test.ts"],
         passWithNoTests: true,
         typecheck: { enabled: false },
     },

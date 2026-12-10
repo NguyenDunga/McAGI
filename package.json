@@ -12,15 +12,12 @@
     "dev": "node scripts/check-limits.mjs && tsgo --noEmit --watch",
     "check": "node scripts/check-limits.mjs",
     "bundle": "node scripts/bundle-server.mjs",
-    "cli": "node tools/cli/mcagi.mjs",
     "typecheck": "tsgo --noEmit",
     "typecheck:tsc": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "bot-test": "node tools/cli/mcagi.mjs verify m1",
-    "verify": "node tools/cli/mcagi.mjs verify"
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
@@ -29,8 +26,5 @@
     "prettier": "^3.6.2",
     "typescript": "^5.9.2",
     "vitest": "^3.2.4"
-  },
-  "dependencies": {
-    "mineflayer": "^4.39.0"
   }
 }

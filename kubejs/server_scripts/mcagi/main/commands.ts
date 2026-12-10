@@ -1,10 +1,11 @@
 /**
- * commands.ts — pure `/mcagi` command parsing + reply lines (main.md).
- * No KubeJS imports: main.ts feeds `getInput()` in, gets lines back, and
- * owns delivery (console echo + best-effort broadcast). `dump` pretty-prints
- * config + live squad states — the arena's only observation window.
+ * commands.ts — pure `/mcagi` parsing + reply lines (main.md). No KubeJS
+ * imports: chat.ts owns delivery + effect execution. `dump` pretty-prints
+ * config + live squad states. Operator-console subs (help/spawn/prep/
+ * clear/run/verify/errors/scenarios) dispatch to devops/router.ts (20).
  */
 import { applyTier, current, set, setStrat } from "../config/config.js";
+import { devopsCommand } from "../devops/router.js";
 import { byKey } from "../strat/index.js";
 import { mobs, players, squads, telemetryLog } from "../state/state.js";
 import { schemaLines } from "./schema.js";
@@ -12,9 +13,12 @@ import { schemaLines } from "./schema.js";
 export interface CommandResult {
     lines: string[];
     ok: boolean;
+    /** Vanilla commands run after delivery (design/20 §6); built by
+     *  devops/router.ts, executed fail-open by main/chat.ts. */
+    effects?: string[];
 }
 
-export function runCommand(input: string): CommandResult {
+export function runCommand(input: string, player = ""): CommandResult {
     const parts = input.trim().split(/\s+/);
     if (parts[0] === "mcagi" || parts[0] === "/mcagi") parts.shift();
     const sub = parts.shift() ?? "";
@@ -26,7 +30,12 @@ export function runCommand(input: string): CommandResult {
     if (sub === "reload") {
         return { lines: ["reload: no-op parity — wiring changes need a restart"], ok: true };
     }
-    return { lines: ["usage: /mcagi tier|config|strat|dump|reload|schema"], ok: false };
+    const dev = devopsCommand(sub, parts, player);
+    if (dev !== null) return dev;
+    const usage =
+        "usage: /mcagi tier|config|strat|dump|reload|schema" +
+        "|help|spawn|prep|clear|scenarios|run|verify|errors";
+    return { lines: [usage], ok: false };
 }
 
 function asNumber(v: string | undefined): number {
@@ -34,7 +43,8 @@ function asNumber(v: string | undefined): number {
 }
 
 function tierCmd(v: string | undefined): CommandResult {
-    if (!applyTier(asNumber(v))) return { lines: ["tier: expected 1-5, got " + String(v)], ok: false };
+    if (!applyTier(asNumber(v)))
+        return { lines: ["tier: expected 1-5, got " + String(v)], ok: false };
     return { lines: ["tier " + String(v) + " applied"], ok: true };
 }
 
@@ -90,7 +100,7 @@ function dumpLines(): string[] {
     return lines;
 }
 
-function squadLine(id: number, s: (typeof squads extends Map<number, infer S> ? S : never)): string {
+function squadLine(id: number, s: typeof squads extends Map<number, infer S> ? S : never): string {
     const leader = mobs.get(s.leader);
     const strat = s.stratKey !== null ? byKey(s.stratKey) : null;
     return (

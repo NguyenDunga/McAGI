@@ -8,6 +8,7 @@
  * stay no-ops until their milestones land.
  */
 import { NULL_OPS, type EntityOps } from "../primitives/_types.js";
+import { recordError } from "../devops/capture.js";
 import type { Uuid } from "../state/state.js";
 
 /** Minimal structural view of a server entity — the only shape main.ts and
@@ -27,7 +28,12 @@ export interface EntityHandle {
     // Vec3 instance: cur.add(v.x-cur.x, …) yields exactly (v.x, v.y, v.z).
     setDeltaMovement(v: unknown): void;
     /** A real Vec3 — instance methods (add/scale/…) are callable in Rhino. */
-    getDeltaMovement(): { x: number; y: number; z: number; add(x: number, y: number, z: number): unknown };
+    getDeltaMovement(): {
+        x: number;
+        y: number;
+        z: number;
+        add(x: number, y: number, z: number): unknown;
+    };
     discard(): void;
 }
 
@@ -55,7 +61,9 @@ function guard(fn: () => void): void {
         fn();
     } catch (err) {
         // one arg only — KubeJS ConsoleJS.error(string) rejects (string, object)
-        console.error("[mcagi] op failed (fail-open): " + String(err));
+        const line = "[mcagi] op failed (fail-open): " + String(err);
+        console.error(line);
+        recordError(line); // → /mcagi errors (design/20)
     }
 }
 
@@ -66,7 +74,9 @@ export function buildOps(): EntityOps {
         guard(() => {
             const ent = mobEnts.get(mobUid);
             if (ent !== undefined) {
-                ent.setTarget(targetPlayerId !== null ? (playerEnts.get(targetPlayerId) ?? null) : null);
+                ent.setTarget(
+                    targetPlayerId !== null ? (playerEnts.get(targetPlayerId) ?? null) : null,
+                );
             }
         });
     const setMotionVec = (ent: EntityHandle, x: number, y: number, z: number): void => {

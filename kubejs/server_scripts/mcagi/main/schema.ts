@@ -1,9 +1,9 @@
 /**
  * schema.ts — machine-readable `/mcagi schema` reply (design/20 §3).
- * The operator CLI's autocomplete contract: `keys:`/`strats:` chunks are
- * concatenated by parsers, so the list can chunk freely under the 256-char
- * chat-component limit. Format locked by main/commands.test.ts — a change
- * here must update tools/cli/transport/schema.mjs + design/20 in lockstep.
+ * The capability contract of the in-game operator console: `keys:`/`strats:`
+ * chunks are concatenated by parsers, so the list can chunk freely under
+ * the 256-char chat-component limit. Format locked by main/commands.test.ts
+ * + devops/help.test.ts — a change here must update design/20 in lockstep.
  * Pure data; ES5-safe (index loops, no iterator protocol — Rhino bundle).
  */
 import { CONFIG_KEYS, TIERS } from "../config/config.js";
@@ -30,7 +30,7 @@ function chunked(prefix: string, tokens: readonly string[], width = 200): string
 export function schemaLines(): string[] {
     const head = [
         "schema " + SCHEMA_VERSION,
-        "subs: tier config strat dump reload schema",
+        "subs: tier config strat dump reload schema help spawn prep clear scenarios run verify errors",
         "tiers: " + TIERS.join(" "),
     ];
     const stratKeys: string[] = [];

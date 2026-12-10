@@ -3,8 +3,9 @@
 //   - no file longer than 120 lines (non-blank lines)
 //   - no function longer than 60 lines
 // Runs as part of `npm run build` and `npm run dev`.
-// Applies to kubejs game-script .ts files and the operator CLI (tools/**/*.mjs,
-// design/20 §9) — tests (*.test.ts) are exempt.
+// Applies to kubejs game-script .ts files (the operator console lives
+// in-game — design/20 — there is no external tooling tree); tests
+// (*.test.ts) are exempt.
 // Opt out per file with `// @lint-ignore max-lines` or `// @lint-ignore max-func`.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -13,7 +14,7 @@ import ts from "typescript";
 
 const MAX_FILE_LINES = 120;
 const MAX_FUNC_LINES = 60;
-const ROOTS = ["kubejs", "tools"];
+const ROOTS = ["kubejs"];
 const SKIP_DIRS = new Set(["node_modules", "dist", ".bin", ".server", ".client", ".git", "dev-instance"]);
 
 function* walk(dir) {

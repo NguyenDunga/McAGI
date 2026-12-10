@@ -1,7 +1,8 @@
 /**
  * commands.test.ts — /mcagi parsing + reply format locks (design/20 §3).
- * Pure: no game imports. The schema reply IS the CLI's autocomplete
- * contract — changes must update tools/cli + design/20 in the same commit.
+ * Pure: no game imports. The schema reply IS the capability contract of
+ * the in-game operator console — changes must update design/20 in the
+ * same commit (devops/help.test.ts guards the help pages against drift).
  */
 import { describe, expect, it } from "vitest";
 import { runCommand } from "./commands.js";
@@ -24,7 +25,9 @@ describe("/mcagi schema — format lock (design/20 §3)", () => {
         expect(res.lines[0]).toBe("schema v1");
     });
     it("subs lists every dispatchable subcommand", () => {
-        expect(res.lines[1]).toBe("subs: tier config strat dump reload schema");
+        expect(res.lines[1]).toBe(
+            "subs: tier config strat dump reload schema help spawn prep clear scenarios run verify errors",
+        );
     });
     it("tiers are 1 2 3 4 5", () => {
         expect(res.lines[2]).toBe("tiers: 1 2 3 4 5");
@@ -33,7 +36,9 @@ describe("/mcagi schema — format lock (design/20 §3)", () => {
         expect(new Set(chunkTokens(res.lines, "keys"))).toEqual(new Set(CONFIG_KEYS));
     });
     it("strats chunks = exact catalog key set", () => {
-        expect(new Set(chunkTokens(res.lines, "strats"))).toEqual(new Set(STRATS.map((s) => s.key)));
+        expect(new Set(chunkTokens(res.lines, "strats"))).toEqual(
+            new Set(STRATS.map((s) => s.key)),
+        );
     });
     it("every line fits the 256-char chat component limit", () => {
         for (const l of res.lines) expect(l.length).toBeLessThanOrEqual(240);
