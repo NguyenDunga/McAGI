@@ -8,6 +8,7 @@ import { liveVars, render } from "./help/index.mjs";
 import { tailFile } from "./lib/tail.mjs";
 import { BOOT_LOG, LIVE_LOG } from "./lib/paths.mjs";
 import { clearHostiles, oneShot, prep, spawnMobs } from "./lib/actions.mjs";
+import { runScenario } from "./lib/runner.mjs";
 
 const [cmd, ...rest] = process.argv.slice(2);
 
@@ -89,6 +90,26 @@ switch (cmd) {
     case "clear":
         await withSession(clearHostiles);
         break;
+    case "run":
+    case "verify": {
+        const scenarioName = rest[0];
+        if (!scenarioName) {
+            console.error(`usage: mcagi ${cmd} <scenario> — available: scenarios/`);
+            process.exitCode = 1;
+            break;
+        }
+        let scenario;
+        try {
+            scenario = await import(`./scenarios/${scenarioName}.mjs`);
+        } catch {
+            console.error(`mcagi: no scenario "${scenarioName}" — see tools/cli/scenarios/`);
+            process.exitCode = 1;
+            break;
+        }
+        const res = await runScenario(scenario, { mode: "boot", quiet: cmd === "verify" });
+        process.exitCode = res.fail > 0 ? 1 : 0;
+        break;
+    }
     default:
         console.error(`mcagi: unknown command "${cmd}" — try \`mcagi help\``);
         process.exitCode = 1;

@@ -19,7 +19,7 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "bot-test": "node scripts/bot-run.mjs"
+    "bot-test": "node tools/cli/mcagi.mjs verify m1"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
