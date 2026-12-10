@@ -7,3 +7,5 @@ dev-instance/
 .server/
 .client/
 .vscode/.tmp-bundle/
+.jdk/
+downloads/

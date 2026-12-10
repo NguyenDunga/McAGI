@@ -66,5 +66,7 @@ forbidden.
 - **Gate** — [x] `npm run build` ✓ (size rule + typecheck).
   [x] `npm test` ✓ 110/110 — `tests/ballistics.md` cases all green except the
   telemetry fit (deferred with reason: VERIFY #4 fixture owed; constants
-  regression-locked meanwhile). [ ] Perf gate (🚧 arena). [x] `OUTLINE.md`
+  regression-locked meanwhile). [x] Perf gate — measured 2026-12-10: 20-mob
+  combat, JFR profile, JS ≈ 1.6ms/tick ≈ 3% of the 50ms budget (≤ ~10%);
+  **no companion-mod hatch**. [x] `OUTLINE.md`
   ops-seam + burst decisions logged.

@@ -14,10 +14,10 @@ settled decisions. Update at every milestone boundary and gate result.
 
 ```
 design v1.2 ─► M0 proof ─► M1 brain core ─► M2 soft-command ─► M3 artillery
-  (✅ specs)     (✅ closed)   (🔶 code-done)    (🔶 open)         (🔶 plans)
+  (✅ specs)     (✅ closed)   (✅ closed)     (✅ closed)      (🔶 code-done)
                                                        │
      release ◄── M5 polish ◄── M4.5 siege ◄── M4 utility ◄┘
-                                            (🔶 plans)
+                                            (🔶 code-done)
 ```
 
 Why this order: M0 proves every API name before code trusts one · M1's commit
@@ -31,9 +31,9 @@ react to.
 
 | Track | Owns | State |
 |---|---|---|
-| **T1 Arena** | `.server/` + `dev-instance/` world (design/08 §arena); every arena gate runs here | ✅ `main/` wired; arena + **bot acceptance** (`npm run bot-test`) green |
+| **T1 Arena** | `.server/` + `dev-instance/` world (design/08 §arena); every arena gate runs here | ✅ `main/` wired; arena + **in-game acceptance** (`/mcagi verify m1`) green |
 | **T2 Typings** | ProbeJS dump freshness; repo dump must be refreshed from the live 808-file dump (VERIFY #1); recorded in `typings/DUMPED-AGAINST.md` | 🚧 repo dump is the stub PoC — **the single biggest unblock** |
-| **T3 Perf** | 08 budget table enforced by code shape; **perf gate** after M2 (20-mob combat ≤ ~10% tick) → companion-mod hatch decision | ⬜ measured at M2 arena |
+| **T3 Perf** | 08 budget table enforced by code shape; **perf gate** after M2 (20-mob combat ≤ ~10% tick) → companion-mod hatch decision | ✅ measured 2026-12-10 — JS ≈ 3% of budget, **no hatch** |
 | **T4 Telemetry** | `telemetryLog` fills from M1; boring-death metric + effective-weight decay (design/13) land M5; log-only until then | 🔶 log-only live |
 | **T5 Docs** | specs own *what*, `CONVENTIONS.md` owns *how*, plans own *order*; module done = spec/plan/test docs match code | ✅ per change |
 
@@ -70,23 +70,23 @@ squads committed nothing — `loop.ts` binds preference roles pre-score);
 `ConsoleJS.error` takes exactly one arg (fail-open logger was killing ticks);
 `Entity.setDeltaMovement` is Vec3-only in 1.21.1 and Rhino can't construct one
 — set motion via the entity's own `getDeltaMovement().add(...)` instance.
-**Automated (no human):** `npm run bot-test` → `scripts/bot-run.mjs` — boots
-the server, a mineflayer bot joins as a genuine player (KubeJS payload channels
-must be registered during the configuration phase or the server kicks with
-`invalid_player_data`), 9/9 checks: `players=1` on login · squad forms around
-the bot · strat commits (`zombie_zombie` — argmax beats `dummy`) · killswitch ·
-chat broadcast reaches the command-runner's own client · ops clean ·
-`players=0` + dissolve on quit.
+**Automated (no human):** `/mcagi verify m1` — the in-game acceptance walk
+(design/20): prep → clear → spawn 6 zombies around the operator → dumps →
+killswitch → clear → dissolve, 6 checks reported in chat from the capture
+bus. The retired CLI's mineflayer bot topology (payload-channel registration,
+`invalid_player_data` kicks, console-vs-bot sources) is gone with `tools/cli/`;
+the operator is a real player, so the proofs it needed a bot for are definitional.
 
-### M2 — Soft-command strats — 🔶 in progress
+### M2 — Soft-command strats — ✅ closed 2026-12-10
 
 `zombie`, `skeleton`, `zombie_skeleton`; L1–L4 through the **ops seam**
 (`plans/M2/README.md`); ballistic solver regression-locked; volleys are
 **bursts** (one arrow per draw, arrivals one i-frame window apart so damage
 lands back-to-back; salvo rejected as non-vanilla, solver knockback-reactive);
 triple-volley gate built, unfired until adaptation (M5).
-**Gates:** [ ] build [ ] tests [ ] perf gate measured → hatch decision here
-[ ] OUTLINE ops-seam line.
+**Gates:** [x] build [x] tests (308/308) [x] perf gate measured → **no hatch**
+(20-mob combat, JS ≈ 1.6ms/tick ≈ 3% of the 50ms budget; JFR profile kept at
+`.server/perf-m2.jfr`) [x] OUTLINE ops-seam line.
 
 ### M3 — Artillery strats — 🔶 code-complete, arena pending
 
@@ -129,6 +129,18 @@ pickup/reclamation (#13); plunging-fire rule (#15 wall-clear fit); 8 siege/
 triple keys (design/16) + step upgrades to six v1.1 strats. **Catalog = 40.**
 **Gates:** build/tests · reachability suite · arena breach→plunge→seal-out ·
 catalog-count = 40.
+
+### M4.5 — Siege & triples (catalog v1.2) — 🔶 code-complete (arena pending)
+
+StructureProbe + ReachClass (design/15) landed as pure modules; the 8
+siege/triple keys appended (**catalog = 40**, gate test pins it); 16-step
+upgrades to four v1.1 strats gated on `structure !== null`. Enderman
+pickup/reclamation seam (`mobs/reclaim.ts`) ready for the M5 builderTag
+activation. Chain-breach/reclaim upgrades needing live probe-watching
+deferred to the arena pass (recorded in `plans/M4.5/README.md`).
+**Gates:** [x] build · [x] tests (271/271 — structure 12, reach 14,
+reclaim 7, strat M4.5 +13) · [x] catalog-count = 40 · [ ] arena
+breach→plunge→seal-out · no arrows stuck in wall geometry (#15).
 
 ### M5 — Polish & release — ⬜
 
@@ -240,4 +252,56 @@ down · two-client pass · build/test green · packaged instance boots clean.
   vitest can't: real `PlayerEvents`, real positions, real chat delivery,
   zero `op failed` (Vec3 motion fix holding), strat commits + step ticks +
   re-commit after timeout (telemetry=2).
-- _(next: M2 perf-gate measurement at the arena; M4 arena gate)_
+- **2026-12-10 — M4.5 implemented — code-complete (271/271).** WP1
+  `terrain/structure.ts` (StructureProbe ≤16 probes: wallFaces/roofAbove/
+  doorCells/breachable/thickWalls; `BlockSample.id` optional — unknown ⇒
+  conservative not-soft; `config.SOFT_BLOCKS`). WP2 `terrain/reach.ts`
+  (closed ReachClass ladder — no-cheat law type+runtime locked; bridge rung
+  composition/material/buried gates; tick-cost model). WP3 `mobs/reclaim.ts`
+  (whitelist ∩ 4-block reach, ≤1/4t, one held block, deterrence drop,
+  bounded reclaimPlan; ledger = buildledger sibling). WP4 `strat/siege.ts`
+  (ladderRung/faceAim/sealCells/funnelCenter) + upgrades to solo creeper,
+  spider_creeper, zombie_skeleton, full_squad (structure-null gated —
+  pre-M4.5 behavior byte-identical). WP5: 8 keys appended — **catalog 40**;
+  CLI FALLBACK schema synced; registry array split to `strat/catalog.ts`,
+  cached-read shapes to `state/reads.ts` (size rule). WP6: three new suites
+  + strat M4.5 section (siegeTerms 15 §5 pairing incl.); scan order now
+  ring → structure → column → lane (40-probe budget degrades coverInLane
+  first). Scoring: `siegeTerms` (siegeValue/plungeValue/wastedFuses/
+  reachFit/reachMismatch — penalty never ban). Deferred to arena/M5:
+  probe-watched chain-breach loop, builderTag-gated reclamation, enderman
+  native carry (18), arena breach→plunge→seal-out observation.
+- **2026-12-10 — Operator console remodelled in-game; CLI retired.**
+  `tools/cli/` (mcagi.mjs, repl, mineflayer transport, scenarios, help
+  pages) and `design/20-cli.md` deleted; `mineflayer` dep + `cli`/`bot-test`/
+  `verify` npm scripts gone. Everything it did is now `/mcagi` subcommands
+  served by `kubejs/…/devops/` (design/20-operator-console.md): `help`
+  (12 curated pages + drift guard), `spawn`/`prep`/`clear` arena macros,
+  `scenarios`/`run`/`verify` (tick-driven engine, capture-bus checks,
+  tellraw PASS/FAIL report), `errors [n]` (fail-open ring bus replacing
+  `tail --errors`). `main/chat.ts` is the only impure wiring (delivery +
+  `Server.runCommand` effects + tick pump). M1 walk re-proved in-game:
+  form → commit → killswitch → clear → dissolve, 6 checks; quit-dissolve
+  stays with manual arena + M5 two-client gate. 308/308 vitest, bundle green.
+- **2026-12-10 — real server stood up in `.server/`.** Portable Temurin JDK
+  21.0.13.1 (zip-extract, no installer) in `.jdk/` · NeoForge 21.1.268
+  (installer `--installServer`) · KubeJS NeoForge 2101.7.2-build.381 +
+  Rhino 2101.2.8-build.91 (Modrinth, the pinned pair) · brain bundle deployed
+  (`npm run bundle`). Boot: `Done (6.07s)`, `/mcagi schema` answers from
+  console, 32-key catalog live. Supervised by `scripts/server-run.mjs`
+  (console channel = append to `.server/console.cmd`).
+  **Stack note (flagged):** KubeJS logs `ArchitecturyIntegration … does not
+  have required mod 'architectury' loaded, skipping` — the **Architectury API
+  mod is missing from the pinned stack**. Non-fatal server-side today; revisit
+  before any integration surface that needs it.
+- **2026-12-10 — M2 perf gate measured → M2 closed.** 120s JFR profile
+  (portable JDK `jcmd`, `profile` settings) over 20-mob zombie/skeleton combat:
+  3–4 squads executing (`zombie` / `skeleton` / `zombie_skeleton` /
+  `zombie_skeleton_skeleton`), tps 20.0, zero fail-open errors. Server-thread
+  samples with KubeJS/Rhino frames = 33.3%; server thread ≈ 9.5% busy of wall
+  → **JS ≈ 1.6ms/tick ≈ 3% of the 50ms tick budget — under the ~10% gate.
+  Companion-mod hatch stays shut.** Evidence: `.server/perf-m2.jfr`.
+  Measurement harness was throwaway (offline-mode + temp mineflayer bot, both
+  reverted; bot doctrine stays retired — the gate is a measurement, not a
+  product). Residue: solo-combat only; re-measure when M3 terrain load lands.
+- _(next: M3/M4/M4.5 arena gates; M5)_
