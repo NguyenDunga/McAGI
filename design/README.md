@@ -26,7 +26,8 @@ sideways (00 §"Rules for these specs").
 18. `17-library-audit.md` — static API audit of KubeJS/ProbeJS/Fabric (.bin/ evidence).
 19. `18-gap-resolutions.md` — every audit gap resolved against 1.21.1 bytecode.
 20. `19-multiplayer.md` — multiplayer co-op: engagement groups, focus/coverage, engagement map, group rules.
-21. `08-perf-testing.md` — budgets, arena, milestones M0–M5.
+21. `20-cli.md` — operator CLI: transport, schema/autocomplete, log tail, scenarios/verify.
+22. `08-perf-testing.md` — budgets, arena, milestones M0–M5.
 22. `VERIFY.md` — consolidated M0 in-game proof checklist (#1–#18).
 
 ## Doc ownership map
@@ -53,6 +54,7 @@ sideways (00 §"Rules for these specs").
 | `17-library-audit.md` | Library capability audit: lever-by-lever API paths, event mapping, risk register, platform decision |
 | `18-gap-resolutions.md` | Gap resolutions: native paths verified at bytecode level, promotions, reflection doctrine |
 | `19-multiplayer.md` | Engagement groups, focus/coverage targeting, engagement map, group rules |
+| `20-cli.md` | Operator CLI: transport (bot/console), schema+autocomplete, log tail, spawn macros, scenario/verify runner, safety rails |
 | `VERIFY.md` | M0 behavioral proofs checklist (#1–#18) |
 
 ## Conventions
