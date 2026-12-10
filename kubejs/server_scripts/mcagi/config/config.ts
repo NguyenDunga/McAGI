@@ -55,6 +55,17 @@ export const TIER_PRESETS: Record<1 | 2 | 3 | 4 | 5, Partial<Config>> = {
 
 export const current: Config = structuredClone(DEFAULTS);
 
+/** Blast-soft block table (design/15 §1; VERIFY #14 carve behavior) — wall
+ * faces of these blast; stone-tier survives default power (ladder routes
+ * around them instead of wasting fuses). Plain data; structure.ts consumes. */
+export const SOFT_BLOCKS: readonly string[] = [
+    "minecraft:dirt", "minecraft:grass_block", "minecraft:podzol", "minecraft:sand",
+    "minecraft:red_sand", "minecraft:gravel", "minecraft:netherrack", "minecraft:bamboo_block",
+    "minecraft:bamboo_planks", "minecraft:oak_planks", "minecraft:spruce_planks", "minecraft:birch_planks",
+    "minecraft:jungle_planks", "minecraft:acacia_planks", "minecraft:dark_oak_planks",
+    "minecraft:crimson_planks", "minecraft:warped_planks",
+];
+
 function isTier(v: unknown): v is 1 | 2 | 3 | 4 | 5 {
     return v === 1 || v === 2 || v === 3 || v === 4 || v === 5;
 }
@@ -76,7 +87,7 @@ const NUMERIC_KEYS = [
     "slotTolerance",
 ] as const;
 
-/** Machine-readable key list — `/mcagi schema` + CLI autocomplete (20 §3). */
+/** Machine-readable key list — `/mcagi schema` + in-game help (design/20). */
 export const CONFIG_KEYS: readonly string[] = ["enabled", "tier"].concat(NUMERIC_KEYS);
 export const TIERS: readonly number[] = [1, 2, 3, 4, 5];
 

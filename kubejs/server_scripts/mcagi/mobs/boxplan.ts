@@ -53,6 +53,12 @@ function materialFor(nearby: Map<string, string>, whitelist: ReadonlySet<string>
     return null;
 }
 
+/** Exported material pick — the seal/reclaim strats share the 07 whitelist
+ * law through the same deterministic choice (M4.5). */
+export function pickMaterial(nearby: Map<string, string>, whitelist: ReadonlySet<string>): string | null {
+    return materialFor(nearby, whitelist);
+}
+
 function inPlayerHitbox(cell: Vec3, player: Vec3, height = 1.8): boolean {
     return Math.abs(cell.x + 0.5 - player.x) < 0.8 && Math.abs(cell.z + 0.5 - player.z) < 0.8 && cell.y >= player.y - 0.5 && cell.y < player.y + height;
 }

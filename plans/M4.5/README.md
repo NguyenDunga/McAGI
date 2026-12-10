@@ -29,9 +29,36 @@ enderman pickup machinery (#13) available.
 
 ## Gate
 
-- [ ] `npm run build` ✓ · `npm test` ✓ (reachability + structure suites
-      green; size rule).
-- [ ] Catalog-count test: **40** keys (v1.2 parity).
+- [x] `npm run build` ✓ · `npm test` ✓ (reachability + structure suites
+      green; size rule). *(2026-12-10: 271 tests (excl. the concurrent devops WIP) — structure 12, reach 14,
+      reclaim 7, strat M4.5 +13; tsgo clean.)*
+- [x] Catalog-count test: **40** keys (v1.2 parity) — gate lock moved
+      32 → 40; append-only order lock extended (triples → siege keys after
+      `full_squad`). CLI FALLBACK schema (`tools/cli/transport/schema.mjs`)
+      synced in the same change.
 - [ ] Arena: breach → plunge → seal-out observed once end-to-end; no arrows
       stuck in wall geometry (#15).
 - [ ] `MILESTONES.md` results line; `OUTLINE.md` line if settled moved.
+
+## Results (append)
+
+- **2026-12-10 — M4.5 implemented — code-complete.** WP1 `terrain/structure.ts`
+  (≤16-probe StructureProbe: faces/roof/doors/breachability/thickness; `BlockSample.id`
+  optional, unknown ⇒ conservative not-soft; `config.SOFT_BLOCKS` table).
+  WP2 `terrain/reach.ts` (closed ReachClass ladder over cached reads; bridge
+  rung composition/geometry/buried gates; `ReachKit` + `ScanInput.origin/kit`).
+  WP3 `mobs/reclaim.ts` (whitelist ∩ 4-block reach, ≤1/4t, one held block,
+  deterrence drop, bounded reclaimPlan). WP4 `strat/siege.ts` (ladderRung,
+  faceAim/oppositeFaceAim, sealCells, funnelCenter) + 16 step-upgrades to
+  solo creeper / spider_creeper / zombie_skeleton / full_squad (all gated on
+  `structure !== null` — default behavior untouched). WP5: 8 keys appended —
+  **catalog 40, gate test pins it**; registry array split to `strat/catalog.ts`
+  (size rule), cached-read shapes to `state/reads.ts`. WP6: structure/reach/
+  reclaim suites + M4.5 strat section (siegeTerms scoring pairing included);
+  `tests/reachability.md` design cases folded into `terrain/reach.test.md`.
+  Scan order re-prioritized ring → structure → column → lane (the 40-probe
+  budget degrades `coverInLane` first — structure gates commits).
+  **Deferred (recorded):** the six-strat chain-breach/reclaim/decomposition
+  upgrades that need live probe-watching or `builderTag` (M5); enderman
+  native carry (`getCarriedBlock`, 18) — ledger is the headless truth;
+  arena gate (breach → plunge → seal-out).

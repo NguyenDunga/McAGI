@@ -32,3 +32,10 @@ is correct, and it removes every persistence bug class).
 2. Exactly one leader per squad; leader death → lowest-uid survivor.
 3. A mob belongs to ≤1 squad.
 4. `strat != null` ⇒ `state == 'executing'` with all required members alive.
+
+**M4.5 addition:** `TerrainBonus` carries two cached reads —
+`structure: StructureProbe | null` and `reach: ReachEstimate | null`. Their
+shapes live in the same-layer sibling `state/reads.ts` (size rule) and are
+re-exported from `state.ts` so every consumer keeps importing types from
+`state.js`. Null = no claim yet (fail-open); produced by
+`terrain/structure.ts` + `terrain/reach.ts` via `scanTerrain`.

@@ -39,3 +39,14 @@ in `tests/harness.ts` with this suite (fixture encodes the spec).
 - Result is a full `TerrainBonus` (all six keys, numbers ≥ 0).
 - Same map + same input ⇒ identical output (no RNG, no iteration-order
   dependence).
+**M4.5 update (structure + reach ride the same scan)**
+
+- Scan order is priority-fixed: ring → **structure** → column → lane; when
+  the 40-probe budget binds, `coverInLane` degrades first (structure/reach
+  gate commits; the lane is a soft scoring term).
+- Result is a full `TerrainBonus`: the six numeric keys ≥ 0 **plus**
+  `structure: StructureProbe | null` and `reach: ReachEstimate | null`
+  (null = no claim, fail-open). `safeScan` fault ⇒ `zeroTerrain()` includes
+  both nulls.
+- Structure-probe and reach-solver cases live in their own suites:
+  `structure.test.md`, `reach.test.md` (same folder).

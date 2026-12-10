@@ -58,7 +58,7 @@ describe("probe-failure posture (14 fail-open)", () => {
             },
             { target: T, ranged: [], players: [] },
         );
-        expect(bonus).toEqual({ lavaNear: 0, ledgeNear: 0, coverInLane: 0, openSky: 0, enclosed: 0, crowd: 0 });
+        expect(bonus).toEqual({ lavaNear: 0, ledgeNear: 0, coverInLane: 0, openSky: 0, enclosed: 0, crowd: 0, structure: null, reach: null });
     });
 });
 
@@ -102,10 +102,12 @@ describe("per-term math (hand-built small maps)", () => {
 });
 
 describe("shape + determinism", () => {
-    it("result is a full TerrainBonus (six numeric keys ≥ 0)", () => {
+    it("result is a full TerrainBonus (six numeric keys ≥ 0, M4.5 reads nullable)", () => {
         const bonus = scanTerrain(fakeProbe({ "6,-1,0": LAVA }), { target: T, ranged: [], players: [{ x: 0, y: 0, z: 1 }] });
-        expect(Object.keys(bonus).sort()).toEqual(["coverInLane", "crowd", "enclosed", "lavaNear", "ledgeNear", "openSky"]);
-        for (const v of Object.values(bonus)) expect(v).toBeGreaterThanOrEqual(0);
+        expect(Object.keys(bonus).sort()).toEqual(["coverInLane", "crowd", "enclosed", "lavaNear", "ledgeNear", "openSky", "reach", "structure"]);
+        for (const k of ["lavaNear", "ledgeNear", "coverInLane", "openSky", "enclosed", "crowd"] as const) {
+            expect(bonus[k]).toBeGreaterThanOrEqual(0);
+        }
     });
 
     it("same map + same input ⇒ identical output", () => {

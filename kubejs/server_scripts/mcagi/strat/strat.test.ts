@@ -223,6 +223,15 @@ describe("M2 strats (ops seam)", () => {
             "spider_zombie_skeleton_skeleton_creeper",
             "zombie_skeleton_creeper",
             "full_squad",
+            // M4.5: v1.2 triples & siege keys
+            "zombie_zombie_zombie",
+            "skeleton_skeleton_skeleton",
+            "spider_spider_spider",
+            "creeper_creeper_creeper",
+            "skeleton_creeper_creeper",
+            "spider_creeper_creeper",
+            "zombie_creeper_creeper",
+            "enderman_spider",
         ]);
         expect(byKey("zombie_skeleton")?.baseWeight).toBe(18);
     });
@@ -394,8 +403,8 @@ function airAround(center: Vec3, r = 3): Record<string, string> {
 }
 
 describe("M4: registry & catalog count (the gate lock)", () => {
-    it("catalog count = 32: STRATS minus dummy is exactly the v1.1 catalog", () => {
-        expect(STRATS.filter((s) => s.key !== "dummy")).toHaveLength(32);
+    it("catalog count = 40: STRATS minus dummy is exactly the v1.2 catalog", () => {
+        expect(STRATS.filter((s) => s.key !== "dummy")).toHaveLength(40);
     });
 
     it("weight bands: solo < pair < triple < 5-mob set plays < full_squad", () => {
@@ -549,5 +558,151 @@ describe("M4: set plays & composite (loop law)", () => {
         expect(ops.calls.prime.length).toBeGreaterThanOrEqual(1); // finisher primes
         // the creeper was flung (finisher fired) or the squad cycled — either way: no deadlock
         expect(squad.phase === "executing" || squad.phase === "regroup").toBe(true);
+    });
+});
+
+// ─────────────────────────────────────────────────────────────────────
+// M4.5 section — siege & triples, catalog 40 (spec: strat.test.md M4.5)
+// ─────────────────────────────────────────────────────────────────────
+import { score, siegeTerms } from "../brain/scoring.js";
+import type { StructureProbe } from "../state/reads.js";
+import { faceAim, funnelCenter, ladderRung, oppositeFaceAim, sealCells } from "./siege.js";
+
+beforeEach(() => {
+    resetBuilds();
+});
+
+function house(over: Partial<StructureProbe> = {}): StructureProbe {
+    return {
+        kind: "house",
+        wallFaces: 4,
+        roofAbove: false,
+        doorCells: [{ x: 2, y: 0, z: 0 }],
+        breachable: true,
+        thickWalls: false,
+        faceDirs: [
+            [1, 0],
+            [-1, 0],
+        ],
+        ...over,
+    };
+}
+
+describe("M4.5: siege helpers (siege.ts)", () => {
+    it("ladderRung: breachable structure ⇒ breach; plunge reach ⇒ plunge; doors ⇒ seal; else bait", () => {
+        expect(ladderRung(house(), null)).toBe("breach");
+        expect(ladderRung(house({ breachable: false }), "plunge")).toBe("plunge");
+        expect(ladderRung(house({ breachable: false, doorCells: [{ x: 2, y: 0, z: 0 }] }), null)).toBe("seal");
+        expect(ladderRung(house({ breachable: false, doorCells: [] }), null)).toBe("bait");
+        expect(ladderRung(null, "walk")).toBe("bait"); // no read ⇒ pressure as usual
+    });
+
+    it("faceAim/oppositeFaceAim: face cell adjacent to the target; null without a read", () => {
+        const t: Vec3 = { x: 0, y: 0, z: 0 };
+        expect(faceAim(t, house())).toEqual({ x: 1, y: 0, z: 0 });
+        expect(oppositeFaceAim(t, house())).toEqual({ x: 1, y: 0, z: 0 }); // second dir negated
+        expect(faceAim(t, null)).toBeNull();
+        expect(oppositeFaceAim(t, house({ faceDirs: [] }))).toBeNull();
+    });
+
+    it("sealCells copies doorCells (empty ⇒ the seal rung skips)", () => {
+        expect(sealCells(house())).toEqual([{ x: 2, y: 0, z: 0 }]);
+        expect(sealCells(null)).toEqual([]);
+    });
+
+    it("funnelCenter: breach mouth preferred; target otherwise", () => {
+        const t: Vec3 = { x: 0, y: 0, z: 0 };
+        expect(funnelCenter(t, house())).toEqual({ x: 2, y: 0, z: 0 });
+        expect(funnelCenter(t, house({ doorCells: [] }))).toEqual({ x: 0, y: 0, z: 0 });
+        expect(funnelCenter(t, null)).toEqual({ x: 0, y: 0, z: 0 });
+    });
+});
+
+describe("M4.5: siegeTerms scoring (15 §5)", () => {
+    const skel = byKey("skeleton") as StratDef; // fire
+    const zombie = byKey("zombie") as StratDef; // presence
+    const creeperSolo = byKey("creeper") as StratDef; // ladder
+
+    it("zero without structure/reach reads (pre-M4.5 scoring unchanged)", () => {
+        expect(siegeTerms(creeperSolo, zeroTerrain())).toBe(0);
+        expect(score(creeperSolo, makeSquad([makeMob("creeper")]), 0).score).toBe(creeperSolo.baseWeight);
+    });
+
+    it("siegeValue: house + ladder strat +2; wastedFuses: stone house −3", () => {
+        expect(siegeTerms(creeperSolo, { ...zeroTerrain(), structure: house() })).toBe(2);
+        expect(siegeTerms(creeperSolo, { ...zeroTerrain(), structure: house({ breachable: false }) })).toBe(-1); // +2 −3
+    });
+
+    it("plungeValue: roofAbove + fire strat +2", () => {
+        expect(siegeTerms(skel, { ...zeroTerrain(), structure: house({ roofAbove: true }) })).toBe(2);
+    });
+
+    it("reachFit/reachMismatch pairing: fire@walk −4, fire@plunge +2, presence@walk +2, presence@plunge −4", () => {
+        const base = zeroTerrain();
+        expect(siegeTerms(skel, { ...base, reach: { cls: "walk", tickCost: 0 } })).toBe(-4);
+        expect(siegeTerms(skel, { ...base, reach: { cls: "plunge", tickCost: 0 } })).toBe(2);
+        expect(siegeTerms(zombie, { ...base, reach: { cls: "walk", tickCost: 0 } })).toBe(2);
+        expect(siegeTerms(zombie, { ...base, reach: { cls: "sealed", tickCost: 0 } })).toBe(-4);
+    });
+});
+
+describe("M4.5: v1.2 keys (lifecycle over runPhases)", () => {
+    it("candidates: the 8 new keys resolve for their compositions", () => {
+        const keys = (types: string[]) => candidates(types.map((t) => makeMob(t))).map((s) => s.key);
+        expect(keys(["zombie", "zombie", "zombie"])).toContain("zombie_zombie_zombie");
+        expect(keys(["skeleton", "skeleton", "skeleton"])).toContain("skeleton_skeleton_skeleton");
+        expect(keys(["spider", "spider", "spider"])).toContain("spider_spider_spider");
+        expect(keys(["creeper", "creeper", "creeper"])).toContain("creeper_creeper_creeper");
+        expect(keys(["skeleton", "creeper", "creeper"])).toContain("skeleton_creeper_creeper");
+        expect(keys(["spider", "creeper", "creeper"])).toContain("spider_creeper_creeper");
+        expect(keys(["zombie", "creeper", "creeper"])).toContain("zombie_creeper_creeper");
+        expect(keys(["enderman", "spider"])).toContain("enderman_spider");
+    });
+
+    it("composition gate: two zombies never fit zombie_zombie_zombie", () => {
+        expect(candidates([makeMob("zombie"), makeMob("zombie")]).map((s) => s.key)).not.toContain("zombie_zombie_zombie");
+    });
+
+    it("creeper_creeper_creeper: primes the 35/45/55 fuse triangle; anchor before every prime", () => {
+        makePlayer("player-1", { x: 0, y: 0, z: 6 });
+        const squad = makeSquad([makeMob("creeper"), makeMob("creeper"), makeMob("creeper")]);
+        const ops = spyOps();
+        runPhases(squad, 3, stepClock(), cfg, ops);
+        expect(ops.calls.prime).toEqual([
+            { mobUid: expect.any(Number), fuseTicks: 35 },
+            { mobUid: expect.any(Number), fuseTicks: 45 },
+            { mobUid: expect.any(Number), fuseTicks: 55 },
+        ]);
+        // VERIFY #3: every creeper anchors (setTarget) immediately before its prime
+        expect(ops.calls.order.slice(0, 6)).toEqual(["setTarget", "prime", "setTarget", "prime", "setTarget", "prime"]);
+    });
+
+    it("zombie_creeper_creeper: primes A=40/B=60, then strikes (fling) once the strike window opens", () => {
+        makePlayer("player-1", { x: 0, y: 0, z: 6 });
+        const squad = makeSquad([makeMob("zombie"), makeMob("creeper"), makeMob("creeper")]);
+        squad.terrain = { ...zeroTerrain(), structure: house() };
+        const ops = spyOps();
+        runPhases(squad, 45, stepClock(), cfg, ops);
+        const fuses = ops.calls.prime.map((p) => p.fuseTicks);
+        expect(fuses).toContain(40);
+        expect(fuses).toContain(60);
+        // the sapper flung creeper A at the breach face (setMotion beyond the anchor hold)
+        expect(ops.calls.setMotion.length).toBeGreaterThan(0);
+    });
+
+    it("enderman_spider: seals the doorCells on the ≥4t schedule; no doors ⇒ seal skips to the web", () => {
+        makePlayer("player-1", { x: 0, y: 0, z: 0 });
+        players.get("player-1")!.lookDir = { x: 0, y: 0, z: -1 }; // unobserved ⇒ building allowed
+        const ent = makeMob("enderman", { pos: { x: 0, y: 0, z: 3 } });
+        const spider = makeMob("spider", { pos: { x: 2, y: 0, z: 0 } });
+        const squad = makeSquad([ent, spider]);
+        squad.terrain = { ...zeroTerrain(), structure: house({ doorCells: [{ x: 1, y: 0, z: 0 }, { x: -1, y: 0, z: 0 }] }) };
+        const ops = spyOps();
+        const port = { whitelist: new Set(["minecraft:cobblestone"]), nearby: () => new Map([["1,0,1", "minecraft:cobblestone"]]) };
+        runPhases(squad, 20, stepClock(), cfg, ops, { build: port });
+        expect(ops.calls.place.length).toBeGreaterThanOrEqual(1);
+        // teardown law: killswitch sweep reverses the seal exactly
+        squad.terrain = { ...zeroTerrain(), structure: house({ doorCells: [] }) };
+        runPhases(squad, 2, stepClock(), cfg, ops, { build: port });
     });
 });

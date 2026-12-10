@@ -10,6 +10,7 @@ import type { Vec3 } from "../state/state.js";
 import { dropBurst, rangeVel, volleyPlan } from "../mobs/skeleton.js";
 import { laneBlockPoint, lockOnPlayer, slideVel } from "../mobs/zombie.js";
 import { lockTarget } from "../primitives/aggro.js";
+import { funnelCenter } from "./siege.js";
 import type { StratDef } from "./_types.js";
 
 const ORBIT_OMEGA = 0.05;
@@ -42,9 +43,11 @@ export const zombieSkeleton: StratDef = {
                 const z = ctx.member("shield");
                 const s = ctx.member("range");
                 if (!z || !s) return true;
-                // lane block; peel to interpose when the player closes in
+                // lane block; peel to interpose when the player closes in.
+                // M4.5 (16): re-route THROUGH an open breach mouth when the
+                // structure probe shows one (funnel law, 15 §2 rung 4).
                 const closing = dist(ctx.target.pos, s.pos) < PEEL_DIST;
-                const lane = laneBlockPoint(ctx.target.pos, s.pos, closing ? 0.5 : LANE_T);
+                const lane = laneBlockPoint(funnelCenter(ctx.target.pos, ctx.terrain.structure), s.pos, closing ? 0.5 : LANE_T);
                 ctx.ops.setMotion(z.uid, slideVel(z.pos, lane, cfg.maxNudgeSpeed));
                 ctx.ops.setMotion(s.uid, rangeVel(s.pos, ctx.target.pos, ORBIT_OMEGA, cfg.maxNudgeSpeed));
                 const due = volleyPlan(s, ctx.target, ctx.tick, {

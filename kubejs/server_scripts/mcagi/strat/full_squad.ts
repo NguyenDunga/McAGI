@@ -16,6 +16,7 @@ import { solveBallistics } from "../primitives/arrow.js";
 import { prime as primeFuse, remainingFuse } from "../primitives/fuse.js";
 import { solveFling } from "../primitives/motion.js";
 import { predictPos } from "../primitives/volley.js";
+import { faceAim } from "./siege.js";
 import type { StratDef } from "./_types.js";
 
 const FUSE = 40;
@@ -103,9 +104,11 @@ export const fullSquad: StratDef = {
                 const arrow = solveBallistics(from, c.pos);
                 if (!arrow) return false;
                 const remaining = remainingFuse(c.busySinceTick, FUSE, ctx.tick);
-                // terrain finisher: trapdoor (hazard) aims under the feet
+                // terrain finisher: trapdoor (hazard) under the feet; M4.5 (16):
+                // house/tower ⇒ demolition — the burst lands ON the wall face.
                 const hazard = ctx.terrain.lavaNear > 0 || ctx.terrain.ledgeNear > 0;
-                const aim = hazard ? { x: ctx.target.pos.x, y: ctx.target.pos.y - 1, z: ctx.target.pos.z } : predictPos(ctx.target, remaining);
+                const siegeFace = hazard ? null : faceAim(ctx.target.pos, ctx.terrain.structure);
+                const aim = hazard ? { x: ctx.target.pos.x, y: ctx.target.pos.y - 1, z: ctx.target.pos.z } : (siegeFace ?? predictPos(ctx.target, remaining));
                 const v = solveFling(c.pos, aim, remaining);
                 if (!v) return false;
                 ctx.ops.shootArrow(s.uid, from, arrow.v);

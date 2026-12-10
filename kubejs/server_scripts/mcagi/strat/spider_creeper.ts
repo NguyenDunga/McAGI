@@ -9,6 +9,7 @@ import { holdSlotVel } from "../movement/orbit.js";
 import { orbitSlot, slotPos, watched } from "../mobs/spider.js";
 import { lockTarget } from "../primitives/aggro.js";
 import { prime as primeFuse } from "../primitives/fuse.js";
+import { funnelCenter } from "./siege.js";
 import type { StratDef } from "./_types.js";
 
 const FUSE = 30;
@@ -42,9 +43,12 @@ export const spiderCreeper: StratDef = {
             run: (ctx) => {
                 const spiders = ctx.members("flank");
                 if (spiders.length === 0) return true;
+                // M4.5 (16): the wrap center prefers a breach mouth when one
+                // exists — the fuse sits where the player must run.
+                const center = funnelCenter(ctx.target.pos, ctx.terrain.structure);
                 spiders.forEach((s, i) => {
                     if (watched(s.pos, ctx.target.pos, ctx.target.lookDir)) return;
-                    const slot = slotPos(ctx.target.pos, orbitSlot(i, Math.max(2, spiders.length)));
+                    const slot = slotPos(center, orbitSlot(i, Math.max(2, spiders.length)));
                     ctx.ops.setMotion(s.uid, holdSlotVel(s.pos, slot, cfg.slotTolerance, cfg.maxNudgeSpeed));
                 });
                 return false; // hold until the fuse or timeout decides (loop law)

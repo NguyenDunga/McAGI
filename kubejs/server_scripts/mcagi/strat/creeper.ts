@@ -7,6 +7,7 @@
 import { current as cfg } from "../config/config.js";
 import type { Vec3 } from "../state/state.js";
 import { l1Due, lockTarget } from "../primitives/aggro.js";
+import { faceAim } from "./siege.js";
 import type { StratDef } from "./_types.js";
 
 const CORNERED = 2.5; // vanilla hiss/detonate range (design/05)
@@ -45,7 +46,15 @@ export const creeper: StratDef = {
                     lockTarget(ctx.ops, c.uid, ctx.target.id); // vanilla re-target loses to the next pass
                     lastL1.set(ctx.squad.id, ctx.tick);
                 }
-                return dist(c.pos, ctx.target.pos) <= CORNERED;
+                if (dist(c.pos, ctx.target.pos) <= CORNERED) return true;
+                // M4.5 (16): on a house/tower, face-adjacent counts as cornered —
+                // a solo creeper prefers the breach prime over the body prime.
+                const s = ctx.terrain.structure;
+                if (s !== null && (s.kind === "house" || s.kind === "tower")) {
+                    const face = faceAim(ctx.target.pos, s);
+                    if (face !== null && dist(c.pos, face) <= CORNERED + 1) return true;
+                }
+                return false; // timeout is the give-up path
             },
             isBroken: () => false,
         },

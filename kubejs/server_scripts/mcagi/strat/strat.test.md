@@ -120,3 +120,28 @@ baby-variant).
 goal-surgery availability (#9) · jockey `ride` live (#7 re-verify on the
 pinned stack) · blast-boost window (#6) · ice/slime interactions (09
 feasibility). Never shape-asserted headless (M3 carve precedent).
+
+## M4.5 section — siege & triples, catalog 40 (WP4–WP6)
+
+Spec: `design/16-strat-expansion.md` + `design/15-terrain-warfare.md`;
+helpers: `siege.md`. Cases (1:1 with `strat.test.ts` M4.5 describes):
+
+- **siege helpers**: `ladderRung` breach/plunge/seal/bait choice incl. the
+  null-read ⇒ bait law; `faceAim`/`oppositeFaceAim` face-cell geometry +
+  null-without-read; `sealCells` copy + empty-skip law; `funnelCenter`
+  breach-mouth preference.
+- **siegeTerms scoring (15 §5)**: zero without reads (pre-M4.5 scoring
+  unchanged); siegeValue house+ladder +2; wastedFuses stone-house −3
+  (net −1 with siegeValue); plungeValue roofAbove+fire +2; reachFit/
+  reachMismatch pairing (fire@walk −4, fire@plunge +2, presence@walk +2,
+  presence@plunge/sealed −4 — penalty, never ban).
+- **v1.2 keys**: the 8 new keys resolve in `candidates()` for their
+  compositions; composition gate rejects two zombies for
+  `zombie_zombie_zombie`; `creeper_creeper_creeper` primes the 35/45/55
+  triangle with setTarget interleaved before EVERY prime (VERIFY #3);
+  `zombie_creeper_creeper` primes A=40/B=60 and strikes; `enderman_spider`
+  seals doorCells on the ≥4t schedule through the build ledger (no doors ⇒
+  seal skips).
+- **Registry**: catalog-count gate moves 32 → **40**; append-only order
+  lock extended with the 8 M4.5 keys (triples then siege, after
+  `full_squad`).

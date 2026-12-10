@@ -8,21 +8,10 @@ export type Vec3 = { x: number; y: number; z: number };
 export type Role = "shield" | "range" | "demo" | "flank" | "utility";
 
 export const TECH_KEYS = [
-    "volley",
-    "fling",
-    "prime",
-    "charge",
-    "laneSlide",
-    "dartIn",
-    "dartOut",
-    "peek",
-    "wallClimb",
-    "vault",
-    "stairHop",
-    "scramble",
-    "coverAssist",
-    "ride",
-    "harass",
+    "volley", "fling", "prime", "charge",
+    "laneSlide", "dartIn", "dartOut", "peek",
+    "wallClimb", "vault", "stairHop", "scramble",
+    "coverAssist", "ride", "harass",
 ] as const;
 
 export type TechKey = (typeof TECH_KEYS)[number];
@@ -44,6 +33,11 @@ export interface MobState {
     assignee: Uuid | null; // engagement pin — inert in M1 (19)
 }
 
+/** M4.5 cached-read shapes: same-layer sibling (size rule), re-exported so
+ * consumers keep importing types from state.js. */
+export type { ReachClass, ReachEstimate, StructureProbe } from "./reads.js";
+import type { ReachEstimate, StructureProbe } from "./reads.js";
+
 export interface TerrainBonus {
     lavaNear: number;
     ledgeNear: number;
@@ -51,6 +45,8 @@ export interface TerrainBonus {
     openSky: number;
     enclosed: number;
     crowd: number;
+    structure: StructureProbe | null; // M4.5 — null until scanned (fail-open)
+    reach: ReachEstimate | null; // M4.5 — null when unsolved (no claim)
 }
 
 export interface SquadState {
@@ -115,7 +111,7 @@ export function phaseOf(uid: number): number {
 }
 
 export function zeroTerrain(): TerrainBonus {
-    return { lavaNear: 0, ledgeNear: 0, coverInLane: 0, openSky: 0, enclosed: 0, crowd: 0 };
+    return { lavaNear: 0, ledgeNear: 0, coverInLane: 0, openSky: 0, enclosed: 0, crowd: 0, structure: null, reach: null };
 }
 
 /** Shared cooldown contract (design/11): ready ⇔ cd ≤ 0. */
