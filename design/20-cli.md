@@ -5,7 +5,7 @@ terminal**: attach to a live server, drive `/mcagi` and vanilla test commands
 with autocomplete, tail correlated debug logs, run test-spawn macros and
 scenario acceptance walks — with **zero human-in-the-loop game time**.
 
-Status: design. Landing checklist in §9. Owner of: the CLI tool itself.
+Status: design. Landing checklist in §10. Owner of: the CLI tool itself.
 Owns nothing in-game — this doc never changes brain code; it adds one
 read-only subcommand (`/mcagi schema`, §3) owned by `02-state-config.md`.
 
@@ -78,9 +78,11 @@ server) — a format change breaks tests before it breaks the CLI.
 mcagi                     # interactive REPL (attach: auto-join localhost:25565)
 mcagi boot                # spawn .server, wait for Done, attach bot
 mcagi -c "<cmd>"          # one-shot: send /mcagi subcommand, print lines, exit
-mcagi run <scenario>      # scripted walk (§6)
-mcagi verify <gate>       # scenario + assertions, exit code = pass/fail (§6)
-mcagi tail [--grep re]    # live log tail (§5)
+mcagi run <scenario>      # scripted walk (§7)
+mcagi verify <gate>       # scenario + assertions, exit code = pass/fail (§7)
+mcagi help [topic]        # built-in mod explainer (§5)
+mcagi tour                # guided onboarding — every step explained (§5)
+mcagi tail [--grep re]    # live log tail (§6)
 ```
 
 REPL features, all local, all cached:
@@ -94,10 +96,44 @@ REPL features, all local, all cached:
   command (`/`-prefixed or not); the CLI never silently swallows input.
 
 Grammar for world control is deliberately thin: the CLI wraps only what the
-acceptance walks need (§6) plus pass-through. It is a *macro engine over
+acceptance walks need (§7) plus pass-through. It is a *macro engine over
 vanilla commands*, not a second command registry.
 
-## 5. Debug log tail & correlation
+## 5. Help & onboarding — the mod, explained to a stranger
+
+`mcagi help` is the CLI's built-in explainer: it teaches the mod model
+(squad → brain → strat → commit loop), the command vocabulary, and what to
+run next — written for someone with **zero prior knowledge of the mod**.
+
+- **`mcagi help`** — overview: the 30-second pitch ("overworld mobs fight as
+  coordinated squads; in these tests *you* are the target"), the core nouns
+  (squad, leader, role, strat, tier, killswitch, commit, phase), and the
+  first four commands to try (`boot`/`attach` → `dump` → `spawn` →
+  `verify m1`).
+- **`mcagi help <topic>`** — one page per concept: `squad`, `strat`, `tier`,
+  `config`, `killswitch`, `phases`, `telemetry`, `ops`, `verify`, `tail`,
+  `scenario`. Page shape is fixed: *what it is → why it exists → a live
+  example you can run right now*.
+- **`mcagi help config <key>` / `help strat <key>`** — detail on one knob or
+  strat: type, range, default, effect, and what changing it does to squad
+  behavior. Values are injected from the live schema (§3), so a page can
+  never describe a key the server no longer has.
+- **`mcagi tour`** — guided onboarding: the CLI explains each step *before*
+  running it — attach → dump (with a line-by-line gloss of every field:
+  `leader=uid0`, `phase=executing`, `rescoreCd`, `score`) → prep → spawn →
+  watch the squad form → read the commit line. This is the "never seen the
+  mod" path, end to end, without leaving the terminal.
+
+**Content model.** Pages are static curated prose in `tools/cli/help/`,
+written from `GLOSSARY.md` + the design docs (canonical wording — the CLI
+never invents definitions at runtime). **Drift guard:** a vitest suite
+imports the pure `config` and `strat` modules and fails if any help page
+lists a key, tier, or subcommand the code doesn't have — or misses a new
+one. Same lock discipline as the §3 format tests. Live values (current
+tier, killswitch state, catalog count) are injected at render time, never
+baked into the prose.
+
+## 6. Debug log tail & correlation
 
 `mcagi tail` watches the right log per mode (`boot`: `server.log`;
 `attach`: newest `logs/latest.log`), streams with:
@@ -112,7 +148,7 @@ vanilla commands*, not a second command registry.
   fail-open op error appears, then dumps the last 50 lines. Fail-open
   errors are the failure class this project actually produces (§2, live).
 
-## 6. Test spawn & scenarios
+## 7. Test spawn & scenarios
 
 **Spawn macros** (thin sugar over vanilla, always bot-relative):
 ```
@@ -140,7 +176,7 @@ skeleton squad, burst-arrival observation hooks, unfired until M2 arena gate).
 `within(ms)` timing bounds. All pure functions over captured buffers —
 testable without a server.
 
-## 7. Safety rails
+## 8. Safety rails
 
 - **Localhost by default.** Remote hosts require an explicit `--host`.
 - **Destructive commands need `--force` or REPL confirmation**: `stop`,
@@ -153,7 +189,7 @@ testable without a server.
 - The CLI holds op-level power; it is documented as such. It has no
   moderation features by design (this is a dev server tool).
 
-## 8. Layout & repo conventions
+## 9. Layout & repo conventions
 
 ```
 tools/cli/
@@ -163,7 +199,8 @@ tools/cli/
     bot.mjs            # mineflayer + channel registration        ≤120 lines
     console.mjs        # boot mode: spawn server, stdin/stdout    ≤120 lines
     schema.mjs         # §3 sources + static grammar              ≤120 lines
-  scenarios/           # *.mjs walks/verifies (§6)
+  scenarios/           # *.mjs walks/verifies (§7)
+  help/                # static explainer pages + drift-guard fixtures (§5)
   lib/                 # expect library, log tail, report writer
   format.test.ts       # dump/schema regex locks (vitest, no server)
 ```
@@ -176,15 +213,16 @@ tools/cli/
 - `bot-run.mjs` becomes `tools/cli/scenarios/m1-squad.mjs`; the `.server/`
   copy is deleted (gitignored anyway).
 
-## 9. Landing checklist
+## 10. Landing checklist
 
 1. `02-state-config.md` §Commands: add `/mcagi schema` row (read-only,
    line-split, §3) + `main/commands.ts` impl + format-lock fixture — the only
    in-repo code change; ship it as its own commit *before* the CLI.
 2. `transport/bot.mjs` + `transport/console.mjs` extracted from
    `scripts/bot-run.mjs` (proven code, moved not rewritten).
-3. REPL + autocomplete + `tail` (CLI-M1). Then scenarios + `verify` (CLI-M2,
-   retires `bot-run.mjs`). Then watch mode + reports (CLI-M3).
+3. REPL + autocomplete + `tail` + `help` pages + drift guard (CLI-M1). Then
+   `tour` + scenarios + `verify` (CLI-M2, retires `bot-run.mjs`). Then watch
+   mode + reports (CLI-M3).
 4. `check-limits` extended to `tools/`; `design/README.md` index + ownership
    map updated in the same commit as this doc's first implementation step.
 5. `OUTLINE.md` decision index: one line — "Operator CLI owns terminal

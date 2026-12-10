@@ -54,7 +54,7 @@ sideways (00 §"Rules for these specs").
 | `17-library-audit.md` | Library capability audit: lever-by-lever API paths, event mapping, risk register, platform decision |
 | `18-gap-resolutions.md` | Gap resolutions: native paths verified at bytecode level, promotions, reflection doctrine |
 | `19-multiplayer.md` | Engagement groups, focus/coverage targeting, engagement map, group rules |
-| `20-cli.md` | Operator CLI: transport (bot/console), schema+autocomplete, log tail, spawn macros, scenario/verify runner, safety rails |
+| `20-cli.md` | Operator CLI: transport (bot/console), schema+autocomplete, help/onboarding (`help`, `tour`), log tail, spawn macros, scenario/verify runner, safety rails |
 | `VERIFY.md` | M0 behavioral proofs checklist (#1–#18) |
 
 ## Conventions
